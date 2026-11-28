@@ -1097,3 +1097,8 @@ footer.ft::before{content:'';display:block;height:3px;background:linear-gradient
 .df .drop-file{padding:0}
 @media(max-width:1000px){.pf-g{grid-template-columns:1fr}}
 @media(max-width:600px){.dt-h{flex-wrap:wrap}.df{flex-wrap:wrap}.pf-h{gap:14px}}
+
+/* partner cards: any count, last row centred */
+.ptn{display:flex;flex-wrap:wrap;justify-content:center;gap:22px}
+.ptn>.card{flex:0 1 calc((100% - 44px)/3);min-width:290px}
+@media(max-width:700px){.ptn>.card{flex-basis:100%}}

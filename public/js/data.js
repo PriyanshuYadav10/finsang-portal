@@ -9,5 +9,8 @@ FS.ORGS = {
     contrib:['Live software & design project briefs','Technical mentors and code reviews','Tools, sandboxes and deployment exposure','Technology-track hiring conversations']},
   growth:{name:'Growtech E-commerce Service',short:'Growtech',mono:'GT',logo:'img/partner-growth.png',color:'#ea580c',role:'E-commerce Partner',
     desc:'E-commerce partner providing real-world marketplace, catalog and campaign exposure through sample briefs and industry sessions.',
-    contrib:['Campaign and marketplace briefs','Industry sessions on e-commerce and growth','Practical campaign and store assignments','Hiring conversations for e-commerce roles']}
+    contrib:['Campaign and marketplace briefs','Industry sessions on e-commerce and growth','Practical campaign and store assignments','Hiring conversations for e-commerce roles']},
+  skyworlds:{name:'SkyWorlds India Digital Solutions Pvt. Ltd.',short:'SkyWorlds',mono:'S',logo:'img/partner-skyworlds.png',wide:true,color:'#4a2d8a',role:'Financial Services Partner',
+    desc:'Jaipur-based financial products and services company covering mutual funds, loans, credit cards, insurance, tax saving and retirement planning.',
+    contrib:['Financial products and services expertise','Exposure to mutual funds, loans, insurance, tax and retirement planning','Industry insight for finance-related career paths']}
 };
