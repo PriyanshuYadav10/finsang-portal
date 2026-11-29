@@ -61,7 +61,8 @@ function seedBase() {
   if (mig.v < 4) rebuild(['sales-business-development', 'ecommerce-management']); // v4: Banking & Finance and E-commerce
   if (mig.v < 5) rebuild(['software-development', 'ui-ux-designing']); // v5: Software Development and UI/UX
   if (mig.v < 6) rebuild(['entrepreneurship']); // v6: Entrepreneurship
-  if (mig.v < 6) store.put('settings', 'migrations', { id: 'migrations', v: 6 });
+  if (mig.v < 7) rebuild(['digital-marketing']); // v7: Digital Marketing
+  if (mig.v < 7) store.put('settings', 'migrations', { id: 'migrations', v: 7 });
   if (users.countRole('admin') === 0) {
     const email = (process.env.ADMIN_EMAIL || 'admin@finsang.local').toLowerCase();
     const pw = process.env.ADMIN_PASSWORD || 'ChangeMe123!';

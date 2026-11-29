@@ -7,7 +7,7 @@ function seed_base(string $adminEmail, string $adminPass, string $adminName = 'A
   if (store::count('programs') === 0) foreach ($base['programs'] as $p) store::put('programs', $p['id'], $p);
   if (!store::get('settings', 'site')) store::put('settings', 'site', ['id' => 'site', 'fee' => 19999, 'mrp' => 35000, 'email' => 'info@finsang.in', 'phone' => '+91 9929760623', 'address' => 'Finsang India Digital Solution Pvt. Ltd., Jaipur, Rajasthan', 'applicationsOpen' => true]);
   if (!store::get('settings', 'criteria')) store::put('settings', 'criteria', ['id' => 'criteria', 'progress' => 80, 'score' => 60, 'attendance' => 75]);
-  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 6]);
+  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 7]);
   if (users::countRole('admin') === 0) users::create(strtolower($adminEmail), $adminName, 'admin', [], hash_password($adminPass));
 }
 
@@ -16,7 +16,7 @@ function seed_base(string $adminEmail, string $adminPass, string $adminName = 'A
 function run_migrations(): void {
   $m = store::get('settings', 'migrations');
   $v = (int)($m['v'] ?? 0);
-  if ($m && $v >= 6) return;
+  if ($m && $v >= 7) return;
   $base = jdec(file_get_contents(dirname(__DIR__) . '/seed/base.json'));
   if ($m && $v < 3) foreach ($base['programs'] as $p) if (!store::get('programs', $p['id'])) { $p['order'] = store::count('programs'); store::put('programs', $p['id'], $p); }
   /* v4: Banking & Finance and E-commerce content; v5: Software Development and UI/UX content.
@@ -25,6 +25,7 @@ function run_migrations(): void {
   if ($m && $v < 4) array_push($ids, 'sales-business-development', 'ecommerce-management');
   if ($m && $v < 5) array_push($ids, 'software-development', 'ui-ux-designing');
   if ($m && $v < 6) array_push($ids, 'entrepreneurship');
+  if ($m && $v < 7) array_push($ids, 'digital-marketing');
   foreach ($ids as $id) {
     $old = store::get('programs', $id); $new = null;
     foreach ($base['programs'] as $p) if ($p['id'] === $id) $new = $p;
@@ -41,7 +42,7 @@ function run_migrations(): void {
     if ($hasSubs) $new['assignments'] = $old['assignments'] ?? $new['assignments'];
     store::put('programs', $id, $new);
   }
-  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 6]);
+  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 7]);
 }
 
 function seed_demo(): void {
