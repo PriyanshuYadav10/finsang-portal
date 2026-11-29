@@ -18,6 +18,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 $path = rtrim((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
 $path = preg_replace('#^/api#', '', $path) ?: '/';
 $user = load_user();
+run_migrations();
 
 $isUpload = $path === '/upload';
 if (in_array($method, ['POST', 'PUT'], true) && !$isUpload && !preg_match('#^application/json#', $_SERVER['CONTENT_TYPE'] ?? ''))
