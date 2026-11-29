@@ -94,13 +94,44 @@ function vars(email, name, program) {
     support_email: site.email || 'info@finsang.in', support_phone: site.phone || '' };
 }
 const fill = (t, v) => String(t).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
-function htmlOf(text) {
-  const paras = String(text).split(/\n{2,}/).map((p) => {
-    const lines = p.split('\n');
-    if (lines.every((l) => l.startsWith('• '))) return '<ul style="margin:0 0 16px;padding-left:20px">' + lines.map((l) => '<li style="margin:4px 0">' + linkify(esc(l.slice(2))) + '</li>').join('') + '</ul>';
-    return '<p style="margin:0 0 16px">' + lines.map((l) => linkify(esc(l))).join('<br>') + '</p>';
+const EYEBROW = { welcome: 'Welcome aboard', profile: 'Your profile', learn: 'Start learning', week1: 'Week one', week2: 'Keep going', reset: 'Account security', test: 'Test email' };
+/* Branded, email-safe HTML (tables and inline styles only): black and gold like the portal. A line "Label: https://link" becomes a gold button. */
+function htmlOf(text, o = {}) {
+  const site = store.get('settings', 'site') || {}, base = baseUrl(), F = 'Arial,Helvetica,sans-serif', S = 'Georgia,\'Times New Roman\',serif';
+  const lines = String(text).split('\n');
+  const blocks = String(text).split(/\n{2,}/);
+  const btn = (label, url) => '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr><td style="background:#d4b36a;border-radius:3px"><a href="' + esc(url) + '" style="display:inline-block;padding:14px 30px;font:bold 14px ' + F + ';letter-spacing:1px;text-transform:uppercase;color:#11110f;text-decoration:none">' + esc(label) + ' &rarr;</a></td></tr></table>';
+  const out = blocks.map((p) => {
+    const ls = p.split('\n');
+    if (ls.length === 2 && ls[1].trim() === 'Team Finsang' && /^(Warm regards|Regards|Thanks),?$/.test(ls[0])) return '<p style="margin:26px 0 0;font:15px/1.6 ' + F + ';color:#2a2924">' + esc(ls[0]) + '<br><b style="font:bold 17px ' + S + ';color:#9a7a2e">' + esc(ls[1]) + '</b></p>';
+    let h = '', buf = [], items = [];
+    const flushList = () => { if (items.length) h += '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px;width:100%">' + items.map((l) => '<tr><td width="30" valign="top" style="padding:5px 0"><div style="width:20px;height:20px;border-radius:10px;background:#11110f;color:#d4b36a;font:bold 12px/20px ' + F + ';text-align:center">&#10003;</div></td><td style="padding:5px 0;font:15px/1.55 ' + F + ';color:#2a2924">' + linkify(esc(l)) + '</td></tr>').join('') + '</table>'; items = []; };
+    const flush = () => { flushList(); if (buf.length) h += '<p style="margin:0 0 16px;font:15px/1.65 ' + F + ';color:#2a2924">' + buf.map((l) => linkify(esc(l))).join('<br>') + '</p>'; buf = []; };
+    for (const l of ls) {
+      if (l.startsWith('• ')) { if (buf.length) { const keep = items; items = []; flush(); items = keep; } items.push(l.slice(2)); continue; }
+      if (items.length) flushList();
+      const m = l.match(/^(.{2,40}?):\s*(https?:\/\/\S+)$/);
+      if (m) { flush(); h += btn(m[1], m[2]); }
+      else if (l.trim() === 'Team Finsang') { flush(); h += '<p style="margin:4px 0 0;font:bold 17px ' + S + ';color:#9a7a2e">Team Finsang</p>'; }
+      else if (/^Your login email: /.test(l)) { flush(); h += '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;width:100%"><tr><td style="background:#faf6ea;border-left:4px solid #d4b36a;padding:12px 16px;font:14px ' + F + ';color:#2a2924"><span style="color:#6f6d66;font-size:12px;text-transform:uppercase;letter-spacing:1px">Your login email</span><br><b style="font-size:16px">' + esc(l.replace('Your login email: ', '')) + '</b></td></tr></table>'; }
+      else buf.push(l);
+    }
+    flush();
+    return h;
   }).join('');
-  return '<!doctype html><html><body style="margin:0;background:#f5f4ef;font-family:Arial,Helvetica,sans-serif;color:#11110f"><div style="max-width:600px;margin:0 auto;padding:24px 12px"><div style="background:#11110f;padding:18px 24px;border-bottom:3px solid #d4b36a"><span style="color:#d4b36a;font-size:20px;font-weight:bold;letter-spacing:.5px">Finsang 360°</span></div><div style="background:#fff;padding:28px 24px;font-size:15px;line-height:1.6">' + paras + '</div><div style="padding:14px 24px;font-size:12px;color:#6f6d66">You are receiving this because you joined the Finsang 360° Career Program.</div></div></body></html>';
+  const title = o.title || '', eye = EYEBROW[o.step] || 'Finsang 360° Career Program', pre = esc(lines.find((l) => l.trim() && !/^Hi /.test(l)) || '');
+  const contact = [site.email ? '<a href="mailto:' + esc(site.email) + '" style="color:#d4b36a;text-decoration:none">' + esc(site.email) + '</a>' : '', site.phone ? '<a href="tel:' + esc(String(site.phone).replace(/[^\d+]/g, '')) + '" style="color:#d4b36a;text-decoration:none">' + esc(site.phone) + '</a>' : ''].filter(Boolean).join(' &nbsp;&bull;&nbsp; ');
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head>'
+    + '<body style="margin:0;padding:0;background:#ece8da"><div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#ece8da">' + pre + '</div>'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ece8da"><tr><td align="center" style="padding:26px 12px">'
+    + '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:6px;overflow:hidden">'
+    + '<tr><td style="background:#11110f;padding:20px 28px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="' + esc(base) + '/img/logo.png" width="46" height="46" alt="Finsang" style="display:block;border-radius:23px;border:0"></td><td valign="middle" style="padding-left:14px"><span style="font:bold 20px ' + S + ';color:#d4b36a;letter-spacing:.5px">Finsang 360°</span><br><span style="font:11px ' + F + ';color:#a9a79d;letter-spacing:2px;text-transform:uppercase">Together Grow</span></td></tr></table></td></tr>'
+    + '<tr><td style="background:#1b1b18;border-top:3px solid #d4b36a;padding:34px 28px 32px"><div style="font:bold 11px ' + F + ';letter-spacing:3px;text-transform:uppercase;color:#d4b36a;margin-bottom:12px">&#9670; ' + esc(eye) + '</div>'
+    + (title ? '<div style="font:bold 27px/1.25 ' + S + ';color:#ffffff">' + esc(title) + '</div>' : '') + '</td></tr>'
+    + '<tr><td style="padding:30px 28px 10px">' + out + '</td></tr>'
+    + '<tr><td style="padding:0 28px 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid #e7e1cf;padding-top:16px;font:12px/1.6 ' + F + ';color:#6f6d66">Placement assistance is offered to help you but is not a guarantee of employment.</td></tr></table></td></tr>'
+    + '<tr><td style="background:#11110f;padding:22px 28px;font:12px/1.7 ' + F + ';color:#a9a79d"><b style="color:#d4b36a;font:bold 14px ' + S + '">Finsang India Digital Solution Pvt. Ltd.</b><br>' + (site.address ? esc(String(site.address).replace(/^Finsang India Digital Solution Pvt\. Ltd\.,?\s*/, '')) + '<br>' : '') + contact + '<br><span style="color:#77756c">You are receiving this because you joined the Finsang 360° Career Program.</span></td></tr>'
+    + '</table></td></tr></table></body></html>';
 }
 const linkify = (s) => s.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#9a7a2e">$1</a>');
 
@@ -128,7 +159,7 @@ async function tick() {
     for (const r of rows) {
       const st = getSettings().steps.find((x) => x.id === r.step);
       if (r.kind === 'onboard' && st && ((st.cond === 'profile' && profileDone(r.to_email)) || (st.cond === 'learning' && learning(r.to_email)))) { q("UPDATE mailq SET status='skipped', error='Already done' WHERE id=?").run(r.id); continue; }
-      try { await sendNow({ to: r.to_email, name: r.to_name, subject: r.subject, text: r.body, html: htmlOf(r.body) }); q("UPDATE mailq SET status='sent', sent_at=?, tries=tries+1, error='' WHERE id=?").run(Date.now(), r.id); }
+      try { await sendNow({ to: r.to_email, name: r.to_name, subject: r.subject, text: r.body, html: htmlOf(r.body, { title: r.subject, step: r.step }) }); q("UPDATE mailq SET status='sent', sent_at=?, tries=tries+1, error='' WHERE id=?").run(Date.now(), r.id); }
       catch (e) { const t = r.tries + 1; q('UPDATE mailq SET tries=?, status=?, error=?, send_at=? WHERE id=?').run(t, t >= 3 ? 'failed' : 'queued', String(e.message).slice(0, 300), Date.now() + t * 300000, r.id); }
     }
   } finally { busy = false; }

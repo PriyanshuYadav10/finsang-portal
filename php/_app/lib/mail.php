@@ -90,15 +90,47 @@ function mail_vars(string $email, string $name, ?string $program): array {
 }
 function mail_fill(string $t, array $v): string { return preg_replace_callback('/\{(\w+)\}/', fn($m) => array_key_exists($m[1], $v) ? (string)$v[$m[1]] : $m[0], $t); }
 function mail_link(string $s): string { return preg_replace('~(https?://[^\s<]+)~', '<a href="$1" style="color:#9a7a2e">$1</a>', $s); }
-function mail_html(string $text): string {
+function mail_html(string $text, array $o = []): string {
+  $site = store::get('settings', 'site') ?: []; $base = mail_base(); $F = 'Arial,Helvetica,sans-serif'; $S = "Georgia,'Times New Roman',serif";
+  $eyes = ['welcome' => 'Welcome aboard', 'profile' => 'Your profile', 'learn' => 'Start learning', 'week1' => 'Week one', 'week2' => 'Keep going', 'reset' => 'Account security', 'test' => 'Test email'];
+  $btn = fn($label, $url) => '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr><td style="background:#d4b36a;border-radius:3px"><a href="' . mail_esc($url) . '" style="display:inline-block;padding:14px 30px;font:bold 14px ' . $F . ';letter-spacing:1px;text-transform:uppercase;color:#11110f;text-decoration:none">' . mail_esc($label) . ' &rarr;</a></td></tr></table>';
   $out = '';
   foreach (preg_split('/\n{2,}/', $text) as $p) {
-    $lines = explode("\n", $p);
-    if (count(array_filter($lines, fn($l) => strncmp($l, '• ', strlen('• ')) === 0)) === count($lines))
-      $out .= '<ul style="margin:0 0 16px;padding-left:20px">' . implode('', array_map(fn($l) => '<li style="margin:4px 0">' . mail_link(mail_esc(substr($l, strlen('• ')))) . '</li>', $lines)) . '</ul>';
-    else $out .= '<p style="margin:0 0 16px">' . implode('<br>', array_map(fn($l) => mail_link(mail_esc($l)), $lines)) . '</p>';
+    $h = ''; $buf = []; $items = [];
+    $flushList = function () use (&$h, &$items, $F) {
+      if ($items) $h .= '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px;width:100%">' . implode('', array_map(fn($l) => '<tr><td width="30" valign="top" style="padding:5px 0"><div style="width:20px;height:20px;border-radius:10px;background:#11110f;color:#d4b36a;font:bold 12px/20px ' . $F . ';text-align:center">&#10003;</div></td><td style="padding:5px 0;font:15px/1.55 ' . $F . ';color:#2a2924">' . mail_link(mail_esc($l)) . '</td></tr>', $items)) . '</table>';
+      $items = [];
+    };
+    $flush = function () use (&$h, &$buf, $flushList, $F) {
+      $flushList();
+      if ($buf) $h .= '<p style="margin:0 0 16px;font:15px/1.65 ' . $F . ';color:#2a2924">' . implode('<br>', array_map(fn($l) => mail_link(mail_esc($l)), $buf)) . '</p>';
+      $buf = [];
+    };
+    foreach (explode("\n", $p) as $l) {
+      if (strncmp($l, '• ', strlen('• ')) === 0) { if ($buf) { $keep = $items; $items = []; $flush(); $items = $keep; } $items[] = substr($l, strlen('• ')); continue; }
+      if ($items) $flushList();
+      if (preg_match('~^(.{2,40}?):\s*(https?://\S+)$~u', $l, $m)) { $flush(); $h .= $btn($m[1], $m[2]); }
+      elseif (trim($l) === 'Team Finsang') { $flush(); $h .= '<p style="margin:4px 0 0;font:bold 17px ' . $S . ';color:#9a7a2e">Team Finsang</p>'; }
+      elseif (strncmp($l, 'Your login email: ', 18) === 0) { $flush(); $h .= '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;width:100%"><tr><td style="background:#faf6ea;border-left:4px solid #d4b36a;padding:12px 16px;font:14px ' . $F . ';color:#2a2924"><span style="color:#6f6d66;font-size:12px;text-transform:uppercase;letter-spacing:1px">Your login email</span><br><b style="font-size:16px">' . mail_esc(substr($l, 18)) . '</b></td></tr></table>'; }
+      else $buf[] = $l;
+    }
+    $flush(); $out .= $h;
   }
-  return '<!doctype html><html><body style="margin:0;background:#f5f4ef;font-family:Arial,Helvetica,sans-serif;color:#11110f"><div style="max-width:600px;margin:0 auto;padding:24px 12px"><div style="background:#11110f;padding:18px 24px;border-bottom:3px solid #d4b36a"><span style="color:#d4b36a;font-size:20px;font-weight:bold;letter-spacing:.5px">Finsang 360°</span></div><div style="background:#fff;padding:28px 24px;font-size:15px;line-height:1.6">' . $out . '</div><div style="padding:14px 24px;font-size:12px;color:#6f6d66">You are receiving this because you joined the Finsang 360° Career Program.</div></div></body></html>';
+  $title = (string)($o['title'] ?? ''); $eye = $eyes[$o['step'] ?? ''] ?? 'Finsang 360° Career Program';
+  $pre = ''; foreach (explode("\n", $text) as $l) if (trim($l) !== '' && strncmp($l, 'Hi ', 3) !== 0) { $pre = $l; break; }
+  $addr = preg_replace('/^Finsang India Digital Solution Pvt\. Ltd\.,?\s*/', '', (string)($site['address'] ?? ''));
+  $contact = implode(' &nbsp;&bull;&nbsp; ', array_filter([!empty($site['email']) ? '<a href="mailto:' . mail_esc($site['email']) . '" style="color:#d4b36a;text-decoration:none">' . mail_esc($site['email']) . '</a>' : '', !empty($site['phone']) ? '<a href="tel:' . mail_esc(preg_replace('/[^\d+]/', '', (string)$site['phone'])) . '" style="color:#d4b36a;text-decoration:none">' . mail_esc($site['phone']) . '</a>' : '']));
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head>'
+    . '<body style="margin:0;padding:0;background:#ece8da"><div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#ece8da">' . mail_esc($pre) . '</div>'
+    . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ece8da"><tr><td align="center" style="padding:26px 12px">'
+    . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:6px;overflow:hidden">'
+    . '<tr><td style="background:#11110f;padding:20px 28px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="' . mail_esc($base) . '/img/logo.png" width="46" height="46" alt="Finsang" style="display:block;border-radius:23px;border:0"></td><td valign="middle" style="padding-left:14px"><span style="font:bold 20px ' . $S . ';color:#d4b36a;letter-spacing:.5px">Finsang 360°</span><br><span style="font:11px ' . $F . ';color:#a9a79d;letter-spacing:2px;text-transform:uppercase">Together Grow</span></td></tr></table></td></tr>'
+    . '<tr><td style="background:#1b1b18;border-top:3px solid #d4b36a;padding:34px 28px 32px"><div style="font:bold 11px ' . $F . ';letter-spacing:3px;text-transform:uppercase;color:#d4b36a;margin-bottom:12px">&#9670; ' . mail_esc($eye) . '</div>'
+    . ($title !== '' ? '<div style="font:bold 27px/1.25 ' . $S . ';color:#ffffff">' . mail_esc($title) . '</div>' : '') . '</td></tr>'
+    . '<tr><td style="padding:30px 28px 10px">' . $out . '</td></tr>'
+    . '<tr><td style="padding:0 28px 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid #e7e1cf;padding-top:16px;font:12px/1.6 ' . $F . ';color:#6f6d66">Placement assistance is offered to help you but is not a guarantee of employment.</td></tr></table></td></tr>'
+    . '<tr><td style="background:#11110f;padding:22px 28px;font:12px/1.7 ' . $F . ';color:#a9a79d"><b style="color:#d4b36a;font:bold 14px ' . $S . '">Finsang India Digital Solution Pvt. Ltd.</b><br>' . ($addr !== '' ? mail_esc($addr) . '<br>' : '') . $contact . '<br><span style="color:#77756c">You are receiving this because you joined the Finsang 360° Career Program.</span></td></tr>'
+    . '</table></td></tr></table></body></html>';
 }
 function mail_onboard(array $st): int {
   $s = mail_settings(); if (!$s['enabled'] || empty($st['email'])) return 0;
@@ -134,7 +166,7 @@ function mail_tick(): void {
     if ($r['kind'] === 'onboard' && $stp && ((($stp['cond'] ?? '') === 'profile' && mail_profile_done($r['to_email'])) || (($stp['cond'] ?? '') === 'learning' && mail_learning($r['to_email'])))) {
       q("UPDATE mailq SET status='skipped', error='Already done' WHERE id=?", [$r['id']]); continue;
     }
-    try { mail_send_now($r['to_email'], $r['to_name'], $r['subject'], $r['body'], mail_html($r['body'])); q("UPDATE mailq SET status='sent', sent_at=?, tries=tries+1, error='' WHERE id=?", [(int)(microtime(true) * 1000), $r['id']]); }
+    try { mail_send_now($r['to_email'], $r['to_name'], $r['subject'], $r['body'], mail_html($r['body'], ['title' => $r['subject'], 'step' => $r['step']])); q("UPDATE mailq SET status='sent', sent_at=?, tries=tries+1, error='' WHERE id=?", [(int)(microtime(true) * 1000), $r['id']]); }
     catch (Throwable $e) { $t = (int)$r['tries'] + 1; q('UPDATE mailq SET tries=?, status=?, error=?, send_at=? WHERE id=?', [$t, $t >= 3 ? 'failed' : 'queued', substr($e->getMessage(), 0, 300), (int)(microtime(true) * 1000) + $t * 300000, $r['id']]); }
   }
 }

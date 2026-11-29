@@ -108,7 +108,7 @@ route('POST', '/forgot', function () {
     $link = $base . '/forgot.html?token=' . $t;
     if (mail_configured()) {
       $txt = 'Hi ' . (explode(' ', (string)($u['name'] ?: 'there'))[0]) . ",\n\nUse this link within one hour to choose a new password:\n$link\n\nIf you did not ask for this, you can ignore this email.\n\nTeam Finsang";
-      try { mail_send_now($u['email'], (string)$u['name'], 'Reset your Finsang password', $txt, mail_html($txt)); } catch (Throwable $e) { error_log('[password reset] email failed: ' . $e->getMessage() . ' ' . $link); }
+      try { mail_send_now($u['email'], (string)$u['name'], 'Reset your Finsang password', $txt, mail_html($txt, ['title' => 'Reset your password', 'step' => 'reset'])); } catch (Throwable $e) { error_log('[password reset] email failed: ' . $e->getMessage() . ' ' . $link); }
     } else error_log("[password reset] {$u['email']}: $link"); // email is not configured: the link is logged
   }
   out(['ok' => true]);
@@ -501,8 +501,12 @@ if (strncmp($path, '/admin/', 7) === 0) {
     if (!emailOk($to)) fail('Enter a valid email address.');
     if (!mail_configured()) fail('Email is not set up on the server yet. Add the SMTP settings first.');
     $st = mail_settings()['steps'][0]; $v = mail_vars($to, 'Sample Student', 'software-development'); $txt = mail_fill((string)$st['body'], $v);
-    try { mail_send_now($to, 'Sample Student', '[Test] ' . mail_fill((string)$st['subject'], $v), $txt, mail_html($txt)); out(['ok' => true]); }
+    try { mail_send_now($to, 'Sample Student', '[Test] ' . mail_fill((string)$st['subject'], $v), $txt, mail_html($txt, ['title' => mail_fill((string)$st['subject'], $v), 'step' => (string)($st['id'] ?? '')])); out(['ok' => true]); }
     catch (Throwable $e) { fail('Could not send: ' . substr($e->getMessage(), 0, 200), 502); }
+  });
+  route('POST', '/admin/mail/preview', function () {
+    $v = mail_vars('student@example.com', 'Aarav Sharma', is_string(B('program')) ? B('program') : 'software-development');
+    out(['html' => str_replace(mail_base() . '/img/logo.png', '/img/logo.png', mail_html(mail_fill(strt(B('body'), 6000), $v), ['title' => mail_fill(strt(B('subject'), 200), $v), 'step' => strt(B('step'), 30)]))]);
   });
   route('POST', '/admin/mail/onboard', function () {
     $s = student_of(strtolower(strt(B('email'), 200)));

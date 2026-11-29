@@ -101,7 +101,7 @@ app.post('/api/forgot', A.limit('forgot', 5, 600000), wrap((req, res) => {
     const link = `${BASE_URL}/forgot.html?token=${t}`;
     if (mail.configured()) {
       const text = `Hi ${String(u.name || '').split(' ')[0] || 'there'},\n\nUse this link within one hour to choose a new password:\n${link}\n\nIf you did not ask for this, you can ignore this email.\n\nTeam Finsang`;
-      mail.sendNow({ to: u.email, name: u.name, subject: 'Reset your Finsang password', text, html: mail.htmlOf(text) }).catch((e) => console.log('[password reset] email failed:', e.message, link));
+      mail.sendNow({ to: u.email, name: u.name, subject: 'Reset your Finsang password', text, html: mail.htmlOf(text, { title: 'Reset your password', step: 'reset' }) }).catch((e) => console.log('[password reset] email failed:', e.message, link));
     } else console.log(`[password reset] ${u.email}: ${link}`); // email is not configured: the link is printed to the server log
   }
   res.json({ ok: true });
@@ -475,8 +475,12 @@ admin.post('/mail/test', wrap(async (req, res) => {
   if (!mail.configured()) return res.status(400).json({ error: 'Email is not set up on the server yet. Add the SMTP settings first.' });
   const st = mail.getSettings().steps[0], v = mail.vars(to, 'Sample Student', req.body.program || 'software-development');
   const text = mail.fill(st.body, v);
-  try { await mail.sendNow({ to, name: 'Sample Student', subject: '[Test] ' + mail.fill(st.subject, v), text, html: mail.htmlOf(text) }); res.json({ ok: true }); }
+  try { await mail.sendNow({ to, name: 'Sample Student', subject: '[Test] ' + mail.fill(st.subject, v), text, html: mail.htmlOf(text, { title: mail.fill(st.subject, v), step: st.id }) }); res.json({ ok: true }); }
   catch (e) { res.status(502).json({ error: 'Could not send: ' + String(e.message).slice(0, 200) }); }
+}));
+admin.post('/mail/preview', wrap((req, res) => {
+  const v = mail.vars('student@example.com', 'Aarav Sharma', req.body.program || 'software-development'), b = req.body || {};
+  res.json({ html: mail.htmlOf(mail.fill(str(b.body, 6000), v), { title: mail.fill(str(b.subject, 200), v), step: str(b.step, 30) }).split(BASE_URL + '/img/logo.png').join('/img/logo.png') });
 }));
 admin.post('/mail/onboard', wrap((req, res) => {
   const s = studentRec(str(req.body.email, 200).toLowerCase());
