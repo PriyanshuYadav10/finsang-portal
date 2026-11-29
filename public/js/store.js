@@ -155,7 +155,7 @@ FS.certHtml=c=>`<div class="cert"><span class="wm">${c.demo?'SAMPLE / DEMO':'CER
 <div style="font:700 .9rem system-ui;letter-spacing:.2em;color:#7a5a12">FINSANG INDIA DIGITAL SOLUTION PVT. LTD.</div>
 <h1>Certificate of Completion</h1><p>This is to certify that</p><div class="nm">${FS.esc(c.name)}</div>
 <p>has successfully completed the <b>${FS.esc(FS.pname(c.pid))}</b> track of the<br>Finsang 360° Career Program<br>with an overall assessment score of <b>${c.score}%</b>.</p>
-<p style="margin-top:14px;font:.85rem system-ui">In collaboration with GrainZap IT Solutions Pvt. Ltd. &amp; Growtech E commerce Service</p>
+<p style="margin-top:14px;font:.85rem system-ui">In collaboration with GrainZap IT Solutions Pvt. Ltd. &amp; Growtech Ecommerce Service</p>
 <div class="ids"><span>Certificate ID: <b>${c.id}</b></span><span>Issued: ${FS.fmt(c.date)}</span><span>Verify at: ${location.origin}/verify.html</span></div></div>`;
 FS.dlCert=c=>{const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
  const d=f.contentDocument;d.open();d.write('<!doctype html><html><head><meta charset="utf-8"><title>Finsang certificate '+c.id+'</title><link rel="stylesheet" href="/css/styles.css"><style>@page{size:A4 landscape;margin:8mm}html,body{background:#fff!important;margin:0;padding:0}body *{visibility:visible!important}.cert{position:static!important;margin:0 auto!important;width:100%!important;max-width:none!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>'+FS.certHtml(c)+'</body></html>');d.close();

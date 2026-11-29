@@ -67,6 +67,20 @@ function seedBase() {
     for (const c of ['programs', 'jobs', 'announcements', 'settings']) for (const d of store.all(c)) { const j = JSON.stringify(d), f = fix(j); if (f !== j) store.put(c, d.id, JSON.parse(f)); }
   }
   if (mig.v < 8) store.put('settings', 'migrations', { id: 'migrations', v: 8 });
+  if (mig.v < 10) { // v10: Growtech partner wording (only where the saved text still matches the old default)
+    const swap = (t) => t.split('Growtech E commerce Service').join('Growtech Ecommerce Service');
+    for (const c of ['jobs', 'programs', 'announcements']) for (const d of store.all(c)) { const j = JSON.stringify(d), f = swap(j); if (f !== j) store.put(c, d.id, JSON.parse(f)); }
+    const ct = store.get('settings', 'content');
+    if (ct && Array.isArray(ct.partners)) {
+      let ch = false;
+      ct.partners = ct.partners.map((p) => { if (p.id !== 'growth') return p; ch = true;
+        return { ...p, name: p.name === 'Growtech E commerce Service' ? 'Growtech Ecommerce Service' : p.name,
+          desc: p.desc === "E commerce partner providing real-world marketplace, catalog and campaign exposure through sample briefs and industry sessions." ? "A Jaipur and Surat-based e commerce service provider offering practical industry exposure, marketplace expertise and business growth insights. Our objective is to familiarise participants with real-world e commerce operations, marketplace management and digital marketing, and help them build the professional skills to succeed in the e commerce industry." : p.desc,
+          contrib: (p.contrib || []).join('|') === "Campaign and marketplace briefs|Industry sessions on e commerce and growth|Practical campaign and store assignments|Hiring conversations for e commerce roles" ? ["Guidance on e commerce campaigns and marketplace strategies", "Industry sessions on e commerce trends and business growth", "Practical assignments in marketplace operations, catalog management and campaign execution", "Career guidance and recruitment opportunities in the e commerce industry"] : p.contrib }; });
+      if (ch) store.put('settings', 'content', ct);
+    }
+  }
+  if (mig.v < 10) store.put('settings', 'migrations', { id: 'migrations', v: 10 });
   if (users.countRole('admin') === 0) {
     const email = (process.env.ADMIN_EMAIL || 'admin@finsang.local').toLowerCase();
     const pw = process.env.ADMIN_PASSWORD || 'ChangeMe123!';
