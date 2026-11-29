@@ -147,6 +147,7 @@ const start = async () => {
       await call('anon', 'POST', '/api/forgot', { email: 'mina@test.dev' });
       for (let i = 0; i < 40 && sent.length === before; i++) await new Promise((r) => setTimeout(r, 250));
       ok(sent.length > before && /Reset your Finsang password/.test(Buffer.from((sent[sent.length - 1].match(/Subject: =\?UTF-8\?B\?([^?]+)/) || [])[1] || '', 'base64').toString()), 'password reset link is emailed');
+      ok((await call('admin', 'POST', '/api/admin/mail/run', {})).s === 200, 'admin can press send / retry now');
       const e2 = await call('admin', 'PUT', '/api/admin/mail', { enabled: true, steps: [{ id: 'a', day: 0, subject: 'Hello {first_name}', body: 'Hi {first_name}' }, { id: 'a', day: 400, subject: 'Later', body: 'x', cond: 'bogus' }, { subject: '', body: '' }] });
       ok(e2.s === 200 && e2.d.settings.steps.length === 2 && e2.d.settings.steps[1].day === 120 && e2.d.settings.steps[1].cond === '' && e2.d.settings.steps[0].id !== e2.d.settings.steps[1].id, 'saving the sequence cleans ids, delays and conditions');
     }

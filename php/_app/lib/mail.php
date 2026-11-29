@@ -190,6 +190,10 @@ function mail_tick(): void {
     catch (Throwable $e) { $t = (int)$r['tries'] + 1; q('UPDATE mailq SET tries=?, status=?, error=?, send_at=? WHERE id=?', [$t, $t >= 3 ? 'failed' : 'queued', substr($e->getMessage(), 0, 300), (int)(microtime(true) * 1000) + $t * 300000, $r['id']]); }
   }
 }
+function mail_retry_now(): void {
+  q("UPDATE mailq SET status='queued', tries=0, send_at=? WHERE status IN ('queued','failed') AND error<>''", [(int)(microtime(true) * 1000)]);
+  mail_tick();
+}
 function mail_log(): array {
   mail_ensure_table();
   return ['pending' => (int)q("SELECT COUNT(*) n FROM mailq WHERE status IN ('queued','sending')")->fetch()['n'],

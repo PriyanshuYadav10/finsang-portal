@@ -478,6 +478,7 @@ admin.post('/mail/test', wrap(async (req, res) => {
   try { await mail.sendNow({ to, name: 'Sample Student', subject: '[Test] ' + mail.fill(st.subject, v), text, html: mail.htmlOf(text, { title: mail.fill(st.subject, v), step: st.id }) }); res.json({ ok: true }); }
   catch (e) { res.status(502).json({ error: 'Could not send: ' + String(e.message).slice(0, 200) }); }
 }));
+admin.post('/mail/run', wrap(async (req, res) => { try { await mail.retryNow(); } catch (e) { /* the log shows each error */ } res.json(mailState()); }));
 admin.post('/mail/preview', wrap((req, res) => {
   const v = mail.vars('student@example.com', 'Aarav Sharma', req.body.program || 'software-development'), b = req.body || {};
   res.json({ html: mail.htmlOf(mail.fill(str(b.body, 6000), v), { title: mail.fill(str(b.subject, 200), v), step: str(b.step, 30) }).split(BASE_URL + '/img/logo.png').join('/img/logo.png') });

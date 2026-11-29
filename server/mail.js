@@ -177,8 +177,10 @@ async function tick() {
     }
   } finally { busy = false; }
 }
+/* admin button: bring failed/waiting-with-error emails forward and try again right now */
+async function retryNow() { q("UPDATE mailq SET status='queued', tries=0, send_at=? WHERE status IN ('queued','failed') AND error<>''").run(Date.now()); await tick(); }
 const start = () => { setInterval(() => tick().catch(() => {}), 60000).unref(); setTimeout(() => tick().catch(() => {}), 5000).unref(); };
 const log = () => ({ pending: q("SELECT COUNT(*) n FROM mailq WHERE status='queued'").get().n,
   rows: q('SELECT id,to_email,to_name,step,subject,status,send_at,sent_at,error FROM mailq ORDER BY id DESC LIMIT 40').all() });
 
-module.exports = { defaultPartners, partners, configured, cfg, sendNow, onboard, tick, start, getSettings, DEFAULT_STEPS, htmlOf, vars, fill, log, enqueue };
+module.exports = { retryNow, defaultPartners, partners, configured, cfg, sendNow, onboard, tick, start, getSettings, DEFAULT_STEPS, htmlOf, vars, fill, log, enqueue };

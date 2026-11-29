@@ -504,6 +504,7 @@ if (strncmp($path, '/admin/', 7) === 0) {
     try { mail_send_now($to, 'Sample Student', '[Test] ' . mail_fill((string)$st['subject'], $v), $txt, mail_html($txt, ['title' => mail_fill((string)$st['subject'], $v), 'step' => (string)($st['id'] ?? '')])); out(['ok' => true]); }
     catch (Throwable $e) { fail('Could not send: ' . substr($e->getMessage(), 0, 200), 502); }
   });
+  route('POST', '/admin/mail/run', function () { try { @set_time_limit(90); mail_retry_now(); } catch (Throwable $e) { /* the log shows each error */ } out(mail_state()); });
   route('POST', '/admin/mail/preview', function () {
     $v = mail_vars('student@example.com', 'Aarav Sharma', is_string(B('program')) ? B('program') : 'software-development');
     out(['html' => str_replace(mail_base() . '/img/logo.png', '/img/logo.png', mail_html(mail_fill(strt(B('body'), 6000), $v), ['title' => mail_fill(strt(B('subject'), 200), $v), 'step' => strt(B('step'), 30)]))]);
