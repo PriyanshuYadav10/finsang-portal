@@ -1150,3 +1150,9 @@ img.pt-lg.wide{max-width:230px;height:84px}
 .pt-b p{margin:14px 0 14px;font-size:.92rem;line-height:1.6;color:#4d4b45}
 .pt-b ul.chk{margin-top:auto;border-top:1px solid #eeeadb;padding-top:12px}.pt-b ul.chk li{font-size:.88rem;padding:5px 0 5px 26px;color:#34322c}
 @media(max-width:900px){.pt-f{grid-template-columns:1fr;gap:20px;padding:24px 22px}.pt-f ul.chk{grid-template-columns:1fr}}
+
+/* chat greeting bubble (phones) */
+.ch-tz{position:fixed;right:78px;bottom:22px;z-index:61;display:flex;align-items:center;background:#fff;border:1px solid var(--gold);box-shadow:0 12px 30px rgba(0,0,0,.28);animation:fadeUp .5s both;max-width:calc(100vw - 100px)}
+.ch-tz .tz-m{background:none;border:0;font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);padding:12px 8px 12px 14px;cursor:pointer;text-align:left;width:auto;line-height:1.35}
+.ch-tz .tz-x{background:none;border:0;color:var(--mut);font-size:1.3rem;cursor:pointer;padding:6px 10px;width:auto;line-height:1}
+@media(max-width:700px){.ch-tz{right:76px;bottom:20px}}

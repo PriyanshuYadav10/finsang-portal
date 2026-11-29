@@ -83,14 +83,20 @@ FS.chatHist=(()=>{try{return JSON.parse(sessionStorage.getItem('fs_chat')||'[]')
 const chatSave=()=>{try{sessionStorage.setItem('fs_chat',JSON.stringify(FS.chatHist.slice(-20)))}catch(e){}};
 const chatFmt=t=>E(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
 const chatMsg=(r,t)=>`<div class="cm ${r==='user'?'u':'b'}"><div>${r==='user'?E(t).replace(/\n/g,'<br>'):chatFmt(t)}</div></div>`;
-A.chat=()=>{let w=document.getElementById('chatw');if(w){w.classList.toggle('open');if(w.classList.contains('open'))setTimeout(()=>{const i=document.getElementById('chati');if(i)i.focus();const b=document.getElementById('chatb');if(b)b.scrollTop=b.scrollHeight},60);return}
+A.chat=auto=>{const tz=document.getElementById('chtz');if(tz)tz.remove();let w=document.getElementById('chatw');if(w){w.classList.toggle('open');if(w.classList.contains('open'))setTimeout(()=>{const i=document.getElementById('chati');if(i&&auto!==true)i.focus();const b=document.getElementById('chatb');if(b)b.scrollTop=b.scrollHeight},60);return}
  w=document.createElement('div');w.id='chatw';w.className='chatw open';
  const sug=['What does the program cost?','Which track should I choose?','How do I apply?','How do I get the certificate?'];
  w.innerHTML=`<div class="ch-top"><div class="ch-av">AI</div><div><b>Finsang Assistant</b><small>Ask about the program, fees and admissions</small></div><button onclick="A.chat()" aria-label="Close chat">×</button></div>
  <div class="ch-body" id="chatb"><div class="cm b"><div>Hi! I am the Finsang assistant. Ask me about our tracks, fees, how to apply, or certificates.</div></div>${FS.chatHist.map(m=>chatMsg(m.role,m.content)).join('')}${FS.chatHist.length?'':`<div class="ch-sg">${sug.map(s=>`<button onclick="A.chatSend(this.textContent)">${E(s)}</button>`).join('')}</div>`}</div>
  <form class="ch-f" onsubmit="return A.chatForm(event)"><input id="chati" maxlength="500" placeholder="Type your question…" autocomplete="off"><button aria-label="Send">➤</button></form>
  <p class="ch-n">AI answers can be wrong. Do not share passwords or personal details. For admissions, contact the team.</p>`;
- document.body.appendChild(w);setTimeout(()=>{const i=document.getElementById('chati');if(i)i.focus()},60)};
+ document.body.appendChild(w);setTimeout(()=>{const i=document.getElementById('chati');if(i&&auto!==true)i.focus()},60)};
+/* open the assistant by itself once per visit: the panel on desktop, a small tap-to-open greeting on phones */
+FS.chatAuto=()=>{if(!FS.state.chatOn||document.getElementById('chatw')||document.getElementById('chtz'))return;
+ try{if(sessionStorage.getItem('fs_chat_auto')==='1')return;sessionStorage.setItem('fs_chat_auto','1')}catch(e){}
+ if(innerWidth>=900){setTimeout(()=>{if(!document.getElementById('chatw'))A.chat(true)},1400);return}
+ setTimeout(()=>{if(document.getElementById('chatw')||document.getElementById('chtz'))return;const t=document.createElement('div');t.id='chtz';t.className='ch-tz';
+  t.innerHTML='<button class="tz-m" onclick="A.chat()">👋 Hi! Ask me anything about the program</button><button class="tz-x" aria-label="Dismiss" onclick="this.parentNode.remove()">×</button>';document.body.appendChild(t);setTimeout(()=>{const e=document.getElementById('chtz');if(e)e.remove()},9000)},1800)};
 A.chatForm=e=>{e.preventDefault();const i=document.getElementById('chati'),v=i.value.trim();if(v){i.value='';A.chatSend(v)}return false};
 A.chatSend=async text=>{const b=document.getElementById('chatb'),i=document.getElementById('chati');if(!b||FS.chatBusy)return;text=String(text).trim().slice(0,500);if(!text)return;
  const sg=b.querySelector('.ch-sg');if(sg)sg.remove();
