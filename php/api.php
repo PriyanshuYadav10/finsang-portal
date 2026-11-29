@@ -204,7 +204,9 @@ route('GET', '/verify/([^/]+)', function ($id) {
 });
 route('POST', '/contact', function () {
   limit('contact', 5, 3600000);
-  $m = ['id' => uid('MSG'), 'name' => strt(B('name'), 120), 'email' => strt(B('email'), 200), 'message' => strt(B('message'), 3000), 'date' => day(0), 'read' => false];
+  $msg = strt(B('message'), 2200);
+  if (B('kind') === 'partner') $msg = implode("\n", ['Partnership enquiry', 'Organisation: ' . strt(B('org'), 150), 'Type: ' . strt(B('type'), 60), 'Phone: ' . strt(B('phone'), 30), '', $msg]);
+  $m = ['id' => uid('MSG'), 'name' => strt(B('name'), 120), 'email' => strt(B('email'), 200), 'message' => $msg, 'date' => day(0), 'read' => false];
   if ($m['name'] === '' || !emailOk($m['email']) || $m['message'] === '') fail('Please fill in your name, a valid email and a message.');
   store::put('messages', $m['id'], $m);
   out(['ok' => true]);
