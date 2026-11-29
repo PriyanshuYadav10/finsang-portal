@@ -58,11 +58,15 @@ function seedBase() {
       store.put('programs', id, { ...nw, order: old.order, published: old.published !== false, mentor: old.mentor || '', assignments: hasSubs ? old.assignments : nw.assignments });
     }
   };
-  if (mig.v < 4) rebuild(['sales-business-development', 'ecommerce-management']); // v4: Banking & Finance and E-commerce
+  if (mig.v < 4) rebuild(['sales-business-development', 'ecommerce-management']); // v4: Banking & Finance and E commerce
   if (mig.v < 5) rebuild(['software-development', 'ui-ux-designing']); // v5: Software Development and UI/UX
   if (mig.v < 6) rebuild(['entrepreneurship']); // v6: Entrepreneurship
   if (mig.v < 7) rebuild(['digital-marketing']); // v7: Digital Marketing
-  if (mig.v < 7) store.put('settings', 'migrations', { id: 'migrations', v: 7 });
+  if (mig.v < 8) { // v8: wording "E-commerce" -> "E commerce" in stored programs, jobs, announcements and website content
+    const fix = (t) => t.replace(/E-commerce/g, 'E commerce').replace(/e-commerce/g, 'e commerce').replace(/E-Commerce/g, 'E Commerce').replace(/E-COMMERCE/g, 'E COMMERCE');
+    for (const c of ['programs', 'jobs', 'announcements', 'settings']) for (const d of store.all(c)) { const j = JSON.stringify(d), f = fix(j); if (f !== j) store.put(c, d.id, JSON.parse(f)); }
+  }
+  if (mig.v < 8) store.put('settings', 'migrations', { id: 'migrations', v: 8 });
   if (users.countRole('admin') === 0) {
     const email = (process.env.ADMIN_EMAIL || 'admin@finsang.local').toLowerCase();
     const pw = process.env.ADMIN_PASSWORD || 'ChangeMe123!';

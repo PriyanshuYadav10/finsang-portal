@@ -164,7 +164,7 @@ FACTS (use only these; if something is not listed, say you are not sure and sugg
 - Placement assistance means resume support, mock interviews and access to partner openings. It is NOT a job guarantee. Never promise jobs, salaries or results.
 - Startup support: the Founder Sprint gives mentorship and guidance from idea to first customers. It does not include funding.
 - How to join: apply on the website with personal and education details, the team reviews the application (the applicant can track it with the application ID), after approval the fee is paid and the student logs in. After approval students upload ID, marksheets and other documents in My Profile.
-- Partners: GrainZap IT Solutions (technology), Growtech E-commerce Service (e-commerce), SkyWorlds India Digital Solutions (financial services).
+- Partners: GrainZap IT Solutions (technology), Growtech E commerce Service (e commerce), SkyWorlds India Digital Solutions (financial services).
 TRACKS:
 ${progs}
 

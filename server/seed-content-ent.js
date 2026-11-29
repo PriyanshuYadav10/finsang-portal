@@ -51,7 +51,7 @@ const EM = [
     ['Leadership, communication and decision-making', 'Leaders set direction, communicate clearly, listen, and make timely decisions with the information available, then review and learn.'],
     ['Risk management and problem solving', 'List the main risks (cash, supply, people, legal, reputation), decide how to reduce each, and use a simple structured process to solve problems when they happen.']]],
   ['Digital Business, AI & Automation', 'Use digital tools and AI responsibly to work faster.', [
-    ['E-commerce and online business fundamentals', 'Selling online needs a catalogue, payments, delivery, returns and customer support. Marketplaces and your own store each have different costs and control.'],
+    ['E commerce and online business fundamentals', 'Selling online needs a catalogue, payments, delivery, returns and customer support. Marketplaces and your own store each have different costs and control.'],
     ['Using digital tools for productivity and collaboration', 'Use shared documents, task boards, messaging, spreadsheets and cloud storage so the team stays organised and work is easy to hand over.'],
     ['Introduction to AI-assisted research and workflows', 'AI can summarise research, draft content and suggest ideas. Treat its output as a first draft: verify facts and keep a human in charge of decisions.'],
     ['Automation opportunities and responsible use of AI', 'Automate repetitive tasks such as reminders, reports and lead capture. Do not share confidential or personal data with unapproved AI tools, and be transparent when AI is used.']]],

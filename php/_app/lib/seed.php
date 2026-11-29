@@ -7,7 +7,7 @@ function seed_base(string $adminEmail, string $adminPass, string $adminName = 'A
   if (store::count('programs') === 0) foreach ($base['programs'] as $p) store::put('programs', $p['id'], $p);
   if (!store::get('settings', 'site')) store::put('settings', 'site', ['id' => 'site', 'fee' => 19999, 'mrp' => 35000, 'email' => 'info@finsang.in', 'phone' => '+91 9929760623', 'address' => 'Finsang India Digital Solution Pvt. Ltd., Jaipur, Rajasthan', 'applicationsOpen' => true]);
   if (!store::get('settings', 'criteria')) store::put('settings', 'criteria', ['id' => 'criteria', 'progress' => 80, 'score' => 60, 'attendance' => 75]);
-  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 7]);
+  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 8]);
   if (users::countRole('admin') === 0) users::create(strtolower($adminEmail), $adminName, 'admin', [], hash_password($adminPass));
 }
 
@@ -16,10 +16,10 @@ function seed_base(string $adminEmail, string $adminPass, string $adminName = 'A
 function run_migrations(): void {
   $m = store::get('settings', 'migrations');
   $v = (int)($m['v'] ?? 0);
-  if ($m && $v >= 7) return;
+  if ($m && $v >= 8) return;
   $base = jdec(file_get_contents(dirname(__DIR__) . '/seed/base.json'));
   if ($m && $v < 3) foreach ($base['programs'] as $p) if (!store::get('programs', $p['id'])) { $p['order'] = store::count('programs'); store::put('programs', $p['id'], $p); }
-  /* v4: Banking & Finance and E-commerce content; v5: Software Development and UI/UX content.
+  /* v4: Banking & Finance and E commerce content; v5: Software Development and UI/UX content.
      A track is skipped where an admin already uploaded files; existing assignments are kept when students have submitted work. */
   $ids = [];
   if ($m && $v < 4) array_push($ids, 'sales-business-development', 'ecommerce-management');
@@ -42,7 +42,12 @@ function run_migrations(): void {
     if ($hasSubs) $new['assignments'] = $old['assignments'] ?? $new['assignments'];
     store::put('programs', $id, $new);
   }
-  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 7]);
+  if ($m && $v < 8) foreach (['programs', 'jobs', 'announcements', 'settings'] as $c) foreach (store::all($c) as $d) {
+    $j = json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $f = str_replace(['E-commerce', 'e-commerce', 'E-Commerce', 'E-COMMERCE'], ['E commerce', 'e commerce', 'E Commerce', 'E COMMERCE'], $j);
+    if ($f !== $j) store::put($c, $d['id'], json_decode($f, true));
+  }
+  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 8]);
 }
 
 function seed_demo(): void {
