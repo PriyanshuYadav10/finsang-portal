@@ -19,6 +19,7 @@ FS.CD=()=>({
   cards:[{icon:'🎯',h:'Mission',p:'Make career-ready skills accessible through practical, mentor-led learning.'},{icon:'👁️',h:'Vision',p:'A trusted program management platform linking learners and industry.'},{icon:'⚖️',h:'Values',p:'Transparency, practical outcomes and honest placement communication.'}]},
  pricing:{title:'One payment. All {count} career tracks.',sub:'',includes:[],note:'one-time fee'},
  partners:Object.keys(FS.ORGS0).map(k=>Object.assign({id:k},FS.ORGS0[k])),
+ stories:[],
  faqs:[['Is this a guaranteed job program?','No. We provide placement assistance — resume support, mock interviews and access to partner openings. Employment is never guaranteed and depends on your performance and employer decisions.'],
   ['How long is the program?','3 months of guided learning. You learn all 5+ tracks within this time, then finish with a capstone and final evaluation.'],
   ['Do I have to pay for each track?','No. A single one-time fee of {fee} covers all {count} tracks. It is payable after your application is approved.'],
@@ -175,7 +176,7 @@ FS.route('/',()=>{
  const st=(n,l,suf)=>`<div class="hs"><b data-count="${n}" data-suf="${suf||''}">0${suf||''}</b><span>${l}</span></div>`;
  const fl=(n,step)=>Math.floor(n/step)*step;
  const chip=s=>`<span>${E(s)}</span>`;
- FS.mountPublic(`${ann}
+ FS.mountPublic(`
  <section class="hx2"><div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="wrap hx2-in"><div class="hx2-l">
    <span class="pill">✦ ${E(H.eyebrow)}</span>
@@ -191,6 +192,7 @@ FS.route('/',()=>{
   <div class="wrap hx2-b rv"><div class="feat"><span>✓ Verifiable certificate</span><span>✓ Live projects</span><span>✓ Mentor support</span><span>✓ Placement assistance*</span></div>
    <div class="stats2">${st(5,'Career tracks','+')}<div class="hs"><b>${mr}</b><span>Months of learning</span></div>${st(fl(lessons,10),'Video lessons','+')}${st(fl(qn,5),'Practice questions','+')}${st(Object.keys(FS.ORGS).length,'Industry partners')}</div></div></section>
 
+ ${FS.finderBand()}
  <section class="sec dk2"><div class="wave-t">${FS.wave('#f5f4ef',1)}</div><div class="wrap rv"><div class="sec-head"><span class="pill dk">Skills you will build</span><h2>Hands-on skills across <mark>5+ career tracks</mark></h2><p>From coding and design to marketing, sales and e commerce.</p></div></div>
   <div class="mq"><div class="mt">${[...r1,...r1].map(chip).join('')}</div></div><div class="mq rev"><div class="mt">${[...r2,...r2].map(chip).join('')}</div></div><div class="wave-b">${FS.wave('#f5f4ef')}</div></section>
 
@@ -211,6 +213,7 @@ FS.route('/',()=>{
   <div class="mgrid stg">${meth.map((m,i)=>`<div class="mcard"><b class="mn">0${i+1}</b><div class="mi">${m[0]}</div><h3>${m[1]}</h3><p>${m[2]}</p></div>`).join('')}</div></div><div class="wave-b">${FS.wave('#f5f4ef')}</div></section>
 
  <section class="sec" style="padding-top:0"><div class="wrap rv"><div class="cta-band"><i class="o1"></i><i class="o2"></i><h2>Want to start a business instead?</h2><p>Join the Founder Sprint: a mentor-guided path from idea to first customers, running alongside your 5+ tracks.</p><div class="row" style="justify-content:center;gap:12px;flex-wrap:wrap"><a href="#/founder" class="btn btn-a">Explore the Founder Sprint <span class="ar">→</span></a></div></div></div></section>
+ ${FS.storiesSection()}
  <section class="sec"><div class="wrap rv"><div class="sec-head"><span class="pill">Partners &amp; industry collaborators</span><h2>One program, <mark>${FS.numWord(Object.keys(FS.ORGS).length)} organizations</mark></h2></div>${partnerCards()}<div style="text-align:center;margin-top:30px"><a href="#/partners" class="btn btn-o">Learn about our partners <span class="ar">→</span></a></div></div></section>
  <section class="sec alt"><div class="wrap rv" style="max-width:820px"><div class="sec-head"><span class="pill">FAQs</span><h2>Frequently asked <mark>questions</mark></h2></div>${faqHtml(FS.faqListF().slice(0,5))}<p style="text-align:center;margin-top:8px"><a href="#/faq">See all FAQs →</a></p></div></section>
  <section class="sec"><div class="wrap rv"><div class="price"><div><span class="pill dk">Simple pricing</span><h2>${E(FS.fx(P.title))}</h2>${P.sub?`<p style="margin:8px 0">${E(FS.fx(P.sub))}</p>`:''}<ul>${(P.includes.length?P.includes.map(FS.fx):[...progs.map(p=>p.name),'Certificate & placement assistance']).map(x=>`<li>${E(x)}</li>`).join('')}</ul></div><div style="text-align:center"><div class="amt">${FS.priceHtml(1)}</div><p style="margin:6px 0 16px">${E(FS.fx(P.note))}</p><button class="btn btn-a" onclick="A.enroll()">Enroll Now <span class="ar">→</span></button></div></div></div></section>
@@ -393,3 +396,22 @@ const legal=(t,items)=>{const st=FS.state.site;FS.mountPublic(`<section class="p
   <div class="card dkc"><h3>Questions about this policy?</h3><p>Contact us${st.email?` at <a href="mailto:${E(st.email)}" style="color:var(--gold-bright)">${E(st.email)}</a>`:''} and we will be glad to help.</p></div></div></div></div></section>`,t.startsWith('Privacy')?'#/privacy':'#/terms')};
 FS.route('/privacy',()=>legal('Privacy Policy',FS.C().legal.privacy));
 FS.route('/terms',()=>legal('Terms & Conditions',FS.C().legal.terms));
+
+/* ---------- track finder: four questions, then a recommended track ---------- */
+FS.FINDER=[
+ {q:'What do you enjoy most?',o:[['Building things with logic and code',{'software-development':3,'ui-ux-designing':1}],['Designing how things look and feel',{'ui-ux-designing':3,'software-development':1}],['Creating content and growing audiences',{'digital-marketing':3,'ecommerce-management':1}],['Talking to people and winning clients',{'sales-business-development':3,'entrepreneurship':1}],['Running a store or a business',{'ecommerce-management':3,'entrepreneurship':2}]]},
+ {q:'Which sounds like your best day?',o:[['Solving a tricky problem',{'software-development':2,'ui-ux-designing':1}],['Sketching an idea people love',{'ui-ux-designing':2,'entrepreneurship':1}],['A campaign that gets noticed',{'digital-marketing':3}],['Winning a new client',{'sales-business-development':3}],['Seeing orders come in for my product',{'ecommerce-management':2,'entrepreneurship':2}]]},
+ {q:'What do you want in the next 6 months?',o:[['A tech job or internship',{'software-development':3,'ui-ux-designing':1}],['A design or product role',{'ui-ux-designing':3}],['A marketing or growth role',{'digital-marketing':3,'sales-business-development':1}],['A sales or business role',{'sales-business-development':3}],['My own business or online store',{'entrepreneurship':3,'ecommerce-management':2}]]},
+ {q:'How do you like to learn?',o:[['Hands-on projects and labs',{'software-development':1,'ui-ux-designing':1,'ecommerce-management':1}],['Role-plays and real conversations',{'sales-business-development':2,'entrepreneurship':1}],['Case studies and campaigns',{'digital-marketing':2,'entrepreneurship':1}],['A bit of everything',{}]]}];
+FS.finderBand=()=>`<section class="sec"><div class="wrap rv"><div class="fnd"><div><span class="pill">Track finder</span><h2>Not sure which track <mark>suits you?</mark></h2><p>Answer four quick questions and we will suggest where to focus. You still learn all 5+ tracks; this picks your focus track.</p></div><div class="fnd-a"><button class="btn btn-a" onclick="A.finder()">Find my track <span class="ar">→</span></button><button class="btn btn-o" onclick="A.leadModal()">Talk to a counsellor</button></div></div></div></section>`;
+A.finder=(i,ans)=>{const Q=FS.FINDER;FS.fnd=ans?FS.fnd:{a:[]};if(i===undefined)i=0;FS.fnd.i=i;
+ if(i>=Q.length){const sc={};FS.fnd.a.forEach((k,qi)=>{const w=(Q[qi].o[k]||[])[1]||{};for(const id in w)sc[id]=(sc[id]||0)+w[id]});
+  const rank=FS.programs().map((p,ix)=>({p,s:sc[p.id]||0,ix})).sort((a,b)=>b.s-a.s||a.ix-b.ix),top=rank[0],second=rank[1]&&rank[1].s>0?rank[1]:null;
+  FS.modal(`<span class="pill">Your result</span><h3 style="margin:8px 0 4px">We suggest <mark>${E(top.p.name)}</mark></h3><div class="fnd-r"><i style="background:${top.p.color}">${top.p.icon}</i><div><p style="margin:0 0 8px">${E(top.p.short)}</p><span class="tag m">${top.p.months} months</span> <span class="tag m">${E(top.p.mode)}</span></div></div>${second?`<p class="hint" style="margin:12px 0 0">Also a good fit: <b>${E(second.p.name)}</b>. Many students combine two tracks.</p>`:''}<p class="hint" style="margin:10px 0 16px">You learn all 5+ tracks for one fee of ${FS.priceHtml()}. This is the track to focus on for your capstone and portfolio.</p>
+  <div class="row"><a class="btn btn-p" href="#/programs/${top.p.id}" onclick="FS.closeModal()">View ${E(top.p.name)} →</a><button class="btn btn-a" onclick="FS.closeModal();A.enroll('${top.p.id}')">Apply now</button><button class="btn btn-o" onclick="A.finder()">Retake</button></div>`);return}
+ const q=Q[i];FS.modal(`<div class="fnd-p"><span>Question ${i+1} of ${Q.length}</span><div class="fnd-bar"><i style="width:${Math.round(i/Q.length*100)}%"></i></div></div><h3 style="margin:10px 0 14px">${E(q.q)}</h3><div class="fnd-o">${q.o.map((o,k)=>`<button type="button" onclick="FS.fnd.a[${i}]=${k};A.finder(${i+1},1)">${E(o[0])}</button>`).join('')}</div>${i?`<button type="button" class="btn btn-o btn-sm" style="margin-top:14px" onclick="A.finder(${i-1},1)">← Back</button>`:''}`)};
+/* ---------- student stories (added by the admin; hidden until there is at least one) ---------- */
+FS.storiesSection=()=>{const st=(FS.C().stories||[]).filter(s=>s.name&&s.quote);if(!st.length)return '';
+ return `<section class="sec alt"><div class="wrap rv"><div class="sec-head"><span class="pill">Student stories</span><h2>Stories from our <mark>learners</mark></h2></div><div class="sty"><button class="sty-b l" onclick="A.story(-1)" aria-label="Previous">‹</button><div class="sty-t" id="sty">${st.map(s=>`<article class="sty-c"><p>“${E(s.quote)}”</p><div class="sty-w"><i>${E((s.name||'?').trim()[0].toUpperCase())}</i><div><b>${E(s.name)}</b><small>${E([s.role,s.city].filter(Boolean).join(' · '))}</small>${s.track?`<span class="tag g">${E(s.track)}</span>`:''}</div></div></article>`).join('')}</div><button class="sty-b r" onclick="A.story(1)" aria-label="Next">›</button></div></div></section>`};
+A.story=d=>{const t=document.getElementById('sty');if(!t)return;const w=(t.firstElementChild?t.firstElementChild.offsetWidth:300)+18;if(d>0&&t.scrollLeft+t.clientWidth>=t.scrollWidth-4)t.scrollTo({left:0,behavior:'smooth'});else if(d<0&&t.scrollLeft<=4)t.scrollTo({left:t.scrollWidth,behavior:'smooth'});else t.scrollBy({left:d*w,behavior:'smooth'})};
+if(!window.__styTimer)window.__styTimer=setInterval(()=>{const t=document.getElementById('sty');if(t&&!t.matches(':hover')&&document.visibilityState==='visible')A.story(1)},5000);

@@ -1232,3 +1232,23 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 .lg-up{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.lg-pv{width:92px;height:56px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;overflow:hidden}.lg-pv img{max-width:100%;max-height:100%;object-fit:contain}.lg-pv i{font-size:.7rem;color:var(--mut);font-style:normal}
 .ptn{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
 @media(max-width:620px){.ptn{grid-template-columns:1fr}}
+
+/* offer bar extra link, mega menu, track finder, stories slider */
+.annc .ann2{margin-left:8px;border-bottom:1px solid currentColor;font-weight:700}
+.ddm.mega{min-width:0;width:min(780px,94vw);margin-left:-260px;display:grid;grid-template-columns:1.7fr 1fr;padding:0}
+.mega .mg-l{padding:12px 12px 6px}.mega .mg-h{font-size:.68rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-dark);padding:4px 12px 8px}
+.mega .mg-g{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.mega .mg-r{background:#11110f;color:#d9d6cb;padding:22px 20px;display:flex;flex-direction:column;gap:10px;justify-content:center;background-image:radial-gradient(circle at 100% 0,rgba(212,175,55,.3),transparent 60%)}
+.mega .mg-r b{font:700 1.15rem 'Playfair Display',serif;color:#fff}.mega .mg-r p{font-size:.84rem;line-height:1.55;color:#bdbab0;margin:0}.mega .mg-r small{color:#9f9c91}
+.mega .mg-r .btn{width:100%;justify-content:center}.mega .mg-r .btn-o{color:#e6ca83;border-color:rgba(212,179,106,.5)}
+.fnd{display:flex;gap:28px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#11110f;color:#d9d6cb;padding:34px 36px;border:1px solid #3a3320;background-image:radial-gradient(circle at 0 0,rgba(212,175,55,.28),transparent 55%)}
+.fnd h2{color:#fff;margin:10px 0 8px;font-size:1.9rem}.fnd p{max-width:560px;color:#bdbab0;line-height:1.6}.fnd-a{display:flex;gap:12px;flex-wrap:wrap}.fnd .btn-o{color:#e6ca83;border-color:rgba(212,179,106,.5)}
+.fnd-p{font-size:.78rem;color:var(--mut);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.fnd-bar{height:5px;background:#ece7d6;margin-top:8px}.fnd-bar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.fnd-o{display:grid;gap:10px}.fnd-o button{text-align:left;padding:14px 16px;border:1px solid var(--line);background:#fff;font:600 .96rem 'DM Sans',sans-serif;cursor:pointer;transition:.15s}.fnd-o button:hover{border-color:var(--gold);background:#faf6ea;transform:translateX(3px)}
+.fnd-r{display:flex;gap:16px;align-items:flex-start;margin-top:12px}.fnd-r i{width:58px;height:58px;display:grid;place-items:center;font-style:normal;font-size:1.8rem;flex:none}
+.sty{position:relative;padding:0 46px}.sty-t{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 2px 14px}.sty-t::-webkit-scrollbar{display:none}
+.sty-c{flex:0 0 calc((100% - 36px)/3);min-width:270px;scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-top:3px solid var(--gold);padding:24px 22px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;box-shadow:var(--sh)}
+.sty-c p{font-size:.98rem;line-height:1.65;color:#2a2924;margin:0}.sty-w{display:flex;gap:12px;align-items:center}.sty-w i{width:46px;height:46px;border-radius:50%;background:#11110f;color:var(--gold-bright);display:grid;place-items:center;font:700 1.2rem 'Playfair Display',serif;font-style:normal;flex:none}.sty-w b{display:block}.sty-w small{display:block;color:var(--mut);margin:1px 0 4px}
+.sty-b{position:absolute;top:50%;transform:translateY(-60%);width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:1.4rem;cursor:pointer;box-shadow:var(--sh)}.sty-b:hover{background:var(--gold);border-color:var(--gold)}.sty-b.l{left:0}.sty-b.r{right:0}
+@media(max-width:700px){.fnd{padding:26px 20px}.sty{padding:0}.sty-c{flex-basis:86%}.sty-b{display:none}}
+.mega .mg-r .btn-o,.fnd .btn-o{background:transparent;color:#e6ca83;border-color:rgba(212,179,106,.6)}.mega .mg-r .btn-o:hover,.fnd .btn-o:hover{background:rgba(212,179,106,.15)}

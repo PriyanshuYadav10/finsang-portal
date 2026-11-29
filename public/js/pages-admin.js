@@ -39,8 +39,8 @@ FS.seg=rows=>{const t=rows.reduce((a,r)=>a+r[1],0)||1;return `<div class="seg">$
 FS.qa=items=>`<div class="qa">${items.map(i=>`<a href="${i[2]}" ${i[3]?`onclick="${i[3]};return false"`:''}><i>${i[0]}</i><b>${i[1]}</b></a>`).join('')}</div>`;
 
 /* ================= Website content (CMS for every public page) ================= */
-const WTABS=[['home','🏠 Home'],['about','ℹ️ About'],['pricing','💰 Price'],['partners','🤝 Partners'],['faq','❓ FAQs'],['contact','✉️ Contact'],['legal','📄 Legal'],['footer','🦶 Footer']];
-const WPREV={home:'#/',about:'#/about',pricing:'#/',partners:'#/partners',faq:'#/faq',contact:'#/contact',legal:'#/privacy',footer:'#/'};
+const WTABS=[['home','🏠 Home'],['about','ℹ️ About'],['pricing','💰 Price'],['partners','🤝 Partners'],['stories','💬 Student stories'],['faq','❓ FAQs'],['contact','✉️ Contact'],['legal','📄 Legal'],['footer','🦶 Footer']];
+const WPREV={home:'#/',about:'#/about',pricing:'#/',partners:'#/partners',stories:'#/',faq:'#/faq',contact:'#/contact',legal:'#/privacy',footer:'#/'};
 const WKEYS={home:['announcement','hero','home'],about:['about'],pricing:['pricing'],partners:['partners'],faq:['faqs'],contact:['contact'],legal:['legal'],footer:['footer']};
 const WHINT={home:'Edit the top banner, hero and home-page headings. (Student announcements are separate: see Announcements.) Use <code>{fee}</code>, <code>{count}</code> and <code>{months}</code> as live placeholders, and <code>[[text]]</code> to highlight words in headings.',
  about:'The About page intro and the Mission / Vision / Values cards.',
@@ -51,6 +51,7 @@ const lines2=v=>String(v||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const wi=(name,label,val,o={})=>`<div class="fg"><label>${label}</label>${o.area?`<textarea name="${name}" rows="${o.rows||3}" maxlength="${o.max||600}">${E(val)}</textarea>`:`<input name="${name}" ${o.type?`type="${o.type}"`:''} value="${E(val)}" maxlength="${o.max||200}" ${o.req?'required':''}>`}${o.hint?`<span class="hint">${o.hint}</span>`:''}</div>`;
 const rowBtns=(noDel)=>`<div class="rr-a"><button type="button" class="btn btn-o btn-sm" onclick="A.rowMove(this,-1)" title="Move up">↑</button><button type="button" class="btn btn-o btn-sm" onclick="A.rowMove(this,1)" title="Move down">↓</button>${noDel?'':`<button type="button" class="btn btn-d btn-sm" onclick="A.rowDel(this)">Remove</button>`}</div>`;
 const WROW={
+ story:(s={})=>`<div class="rrow"><div class="frow">${wi('name','Student name',s.name||'',{max:80})}${wi('city','City',s.city||'',{max:60})}</div><div class="frow">${wi('track','Track (e.g. Digital Marketing)',s.track||'',{max:80})}${wi('role','Outcome / role (e.g. Marketing executive)',s.role||'',{max:100})}</div>${wi('quote','Their story, in their words',s.quote||'',{area:1,rows:3,max:400})}${rowBtns()}</div>`,
  faq:(q='',a='')=>`<div class="rrow">${wi('q','Question',q,{max:300})}${wi('a','Answer',a,{area:1,rows:3,max:1500})}${rowBtns()}</div>`,
  card:(c={})=>`<div class="rrow"><div class="frow">${wi('icon','Icon (emoji)',c.icon||'',{max:8})}${wi('h','Heading',c.h||'',{max:80})}</div>${wi('p','Text',c.p||'',{area:1,rows:2,max:400})}${rowBtns()}</div>`,
  legal:(h='',p='')=>`<div class="rrow">${wi('h','Heading',h,{max:120})}${wi('p','Text',p,{area:1,rows:3,max:1500})}${rowBtns()}</div>`,
@@ -81,6 +82,7 @@ function aWebsite(){
  else if(tab==='pricing'){const P=C.pricing;form=`<div class="frow">${wi('fee','Sale price (₹), what students pay',S.fee,{type:'number',max:9,req:1})}${wi('mrp','Original price / MRP (₹), shown struck through',S.mrp==null?35000:S.mrp,{type:'number',max:9,hint:'Set 0 to hide the original price.'})}${wi('note','Label under the price',P.note,{max:80})}</div>${wi('title','Pricing heading',P.title,{max:140})}${wi('sub','Sub-text (optional)',P.sub,{max:240})}
    ${wi('includes','What is included (one per line)',(P.includes.length?P.includes:[...ps.map(p=>p.name),'Certificate & placement assistance']).join('\n'),{area:1,rows:8,max:2800,hint:'Shown as the bullet list in the pricing section.'})}`}
  else if(tab==='partners'){form=`${repeater('rows','partner',C.partners,'Add partner')}`}
+ else if(tab==='stories'){form=`<p class="hint" style="margin-bottom:12px">Add real stories from your students. The "Student stories" slider appears on the home page once you add at least one. Only use stories students have agreed to share.</p>${repeater('rows','story',C.stories||[],'Add story')}`}
  else if(tab==='faq'){form=repeater('rows','faq',C.faqs,'Add question')}
  else if(tab==='contact'){const Ct=C.contact;form=`<div class="frow">${wi('email','Contact email',S.email,{type:'email'})}${wi('phone','Phone / WhatsApp',S.phone,{max:60,hint:'A real number here turns on the WhatsApp button.'})}</div>${wi('address','Address',S.address,{area:1,rows:2,max:400})}<h3 style="margin:18px 0 8px">Contact page text</h3>${wi('sub','Page subtitle',Ct.sub,{max:240})}${wi('hours','Response time / office hours (empty hides the row)',Ct.hours,{max:120})}${wi('note','Call-back card text',Ct.note,{max:240})}`}
  else if(tab==='legal'){form=`<h3>Privacy Policy</h3>${repeater('rows-p','legal',C.legal.privacy,'Add section')}<h3 style="margin-top:26px">Terms &amp; Conditions</h3>${repeater('rows-t','legal',C.legal.terms,'Add section')}`}
@@ -99,6 +101,7 @@ A.webSave=async(tab,e)=>{e.preventDefault();const f=document.getElementById('wf'
   if(!rs.length||ids.some(i=>!/^[a-z0-9-]{2,30}$/.test(i))||new Set(ids).size!==ids.length)return FS.toast('Each partner needs a unique ID (2–30 letters, numbers or dashes).'),false;
   if(!ids.includes('finsang'))return FS.toast('The organizer partner (ID "finsang") must stay.'),false;
   c.partners=rs.map(r=>({id:r.id.trim().toLowerCase(),name:r.name,short:r.short,mono:r.mono,color:r.color,role:r.role,web:r.web,logo:r.logo||'',wide:r.wide==='1',desc:r.desc,contrib:lines2(r.contrib)}))}
+ else if(tab==='stories')c.stories=rowsOf('rows').filter(r=>r.name.trim()&&r.quote.trim()).map(r=>({name:r.name,city:r.city,track:r.track,role:r.role,quote:r.quote}));
  else if(tab==='faq')c.faqs=rowsOf('rows').map(r=>[r.q,r.a]).filter(x=>x[0].trim());
  else if(tab==='contact'){c.contact={sub:v('sub'),hours:v('hours'),note:v('note')};FS.state.site=Object.assign({},FS.state.site,{email:v('email'),phone:v('phone'),address:v('address')})}
  else if(tab==='legal')c.legal={privacy:rowsOf('rows-p').map(r=>[r.h,r.p]).filter(x=>x[0].trim()),terms:rowsOf('rows-t').map(r=>[r.h,r.p]).filter(x=>x[0].trim())};

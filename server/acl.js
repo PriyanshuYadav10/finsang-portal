@@ -265,6 +265,7 @@ const logo = (v) => { v = String(v || ''); return /^img\/[\w.-]{1,80}$/.test(v) 
     if (!o.partners.length) delete o.partners;
   }
   if (Array.isArray(c.faqs)) o.faqs = pairs(c.faqs, 40, 300, 1500);
+  if (Array.isArray(c.stories)) o.stories = c.stories.slice(0, 12).map((x) => ({ name: t(x && x.name, 80), city: t(x && x.city, 60), track: t(x && x.track, 80), role: t(x && x.role, 100), quote: t(x && x.quote, 400) })).filter((x) => x.name && x.quote);
   if (c.contact) o.contact = { sub: t(c.contact.sub, 240), hours: t(c.contact.hours, 120), note: t(c.contact.note, 240) };
   if (c.legal) o.legal = { privacy: pairs(c.legal.privacy, 20, 120, 1500), terms: pairs(c.legal.terms, 20, 120, 1500) };
   if (c.footer) o.footer = { about: t(c.footer.about, 320) };

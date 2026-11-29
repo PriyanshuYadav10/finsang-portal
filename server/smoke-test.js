@@ -192,6 +192,11 @@ const start = async () => {
     ok(pc.length === 3 && pc[1].logo === png && pc[1].wide === true && pc[1].web === 'https://newco.in' && pc[2].logo === '' && pc[0].logo === 'img/logo.png', 'partner logos are kept only when they are real images (script URLs are dropped)');
     await call('admin', 'POST', '/api/sync', { content: {} });
 
+    ok((await call('admin', 'POST', '/api/sync', { content: { stories: [{ name: 'Asha', city: 'Jaipur', track: 'Digital Marketing', role: 'Executive', quote: 'Great program' }, { name: '', quote: 'no name' }, { name: 'NoQuote', quote: '' }] } })).s === 200, 'admin saves student stories');
+    const stz = (await call('anon', 'GET', '/api/bootstrap')).d.state.content.stories;
+    ok(stz.length === 1 && stz[0].name === 'Asha' && stz[0].quote === 'Great program', 'stories without a name or quote are dropped');
+    await call('admin', 'POST', '/api/sync', { content: {} });
+
     const formPost = await fetch(base + '/api/sync', { method: 'POST', headers: { 'content-type': 'text/plain', cookie: jar.admin }, body: '{}' });
     ok(formPost.status === 415, 'non-JSON state-changing request rejected');
     const nf = async (u) => (await fetch(base + u)).headers.get('content-type') !== 'application/javascript' && !(await (await fetch(base + u)).text()).includes('require(');

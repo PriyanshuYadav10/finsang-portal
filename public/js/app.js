@@ -11,10 +11,12 @@ FS.NAV={
 };
 FS.logo=()=>`<a href="#/" class="logo"><img src="img/logo.png" alt="Finsang"></a>`;
 
+FS.offerBar=()=>{let N={};try{N=FS.C().announcement;if(!N.enabled||!N.text||sessionStorage.getItem('fs_ann'))return ''}catch(e){return ''}
+ return `<div class="annc" id="annc"><span>${E(FS.fx(N.text))}</span>${N.cta?`<a href="#" onclick="A.enroll();return false">${E(N.cta)}</a>`:''}<a href="#" class="ann2" onclick="A.leadModal();return false">Free counselling</a><button onclick="A.annClose()" aria-label="Close">×</button></div>`};
 FS.mountPublic=(html,active)=>{
   const u=FS.user();
-  $app().innerHTML=`<div id="sprog"></div><header class="nav"><div class="wrap">${FS.logo()}<button class="burger" onclick="A.menu()" aria-label="Menu">☰</button>
-  <nav class="nav-links" id="navl">${PUB.map(l=>l[0]==='#/programs'?`<div class="dd"><a href="#/programs" class="${active==='#/programs'?'on':''}">Programs <small>▾</small></a><div class="ddm">${FS.programs().map(p=>`<a href="#/programs/${p.id}"><i style="background:${p.color}">${p.icon}</i><span><b>${E(p.name)}</b><small>${p.months} months · ${E(p.mode)}</small></span></a>`).join('')}<a href="#/programs" class="all">View all programs →</a></div></div>`:`<a href="${l[0]}" class="${active===l[0]?'on':''}">${l[1]}</a>`).join('')}
+  $app().innerHTML=`<div id="sprog"></div>${FS.offerBar()}<header class="nav"><div class="wrap">${FS.logo()}<button class="burger" onclick="A.menu()" aria-label="Menu">☰</button>
+  <nav class="nav-links" id="navl">${PUB.map(l=>l[0]==='#/programs'?`<div class="dd"><a href="#/programs" class="${active==='#/programs'?'on':''}">Programs <small>▾</small></a><div class="ddm mega"><div class="mg-l"><div class="mg-h">Choose your track</div><div class="mg-g">${FS.programs().map(p=>`<a href="#/programs/${p.id}"><i style="background:${p.color}">${p.icon}</i><span><b>${E(p.name)}</b><small>${p.months} months · ${E(p.mode)}</small></span></a>`).join('')}</div><a href="#/programs" class="all">View all programs →</a></div><div class="mg-r"><b>Not sure where to start?</b><p>Answer four quick questions and we will suggest the track that suits you.</p><button type="button" class="btn btn-p btn-sm" onclick="A.finder()">Take the track finder →</button><button type="button" class="btn btn-o btn-sm" onclick="A.leadModal()">Free counselling</button><small>One fee, all 5+ tracks: ${FS.priceHtml()}</small></div></div></div>`:`<a href="${l[0]}" class="${active===l[0]?'on':''}">${l[1]}</a>`).join('')}
   <a href="${u?FS.homeFor(u.role):'#/login'}">${u?'My Dashboard':'Login / Register'}</a>${u?'':`<a href="#/track" class="hide-md ${active==='#/track'?'on':''}">Track Application</a>`}
   <a href="#" onclick="A.enroll();return false" class="btn btn-p btn-sm" style="margin-left:6px">Enroll ${FS.priceHtml()}</a></nav></div></header>
   <main class="view">${html}</main>${footer()}`;

@@ -302,6 +302,7 @@ function clean_site_content($c): array {
     if ($out) $o['partners'] = $out;
   }
   if (isset($c['faqs']) && is_array($c['faqs'])) $o['faqs'] = $pairs($c['faqs'], 40, 300, 1500);
+  if (isset($c['stories']) && is_array($c['stories'])) $o['stories'] = array_values(array_filter(array_map(fn($x) => is_array($x) ? ['name' => $t($x['name'] ?? '', 80), 'city' => $t($x['city'] ?? '', 60), 'track' => $t($x['track'] ?? '', 80), 'role' => $t($x['role'] ?? '', 100), 'quote' => $t($x['quote'] ?? '', 400)] : null, array_slice($c['stories'], 0, 12)), fn($x) => $x && $x['name'] !== '' && $x['quote'] !== ''));
   if (!empty($c['contact']) && is_array($c['contact'])) { $h = $c['contact']; $o['contact'] = ['sub' => $t($h['sub'] ?? '', 240), 'hours' => $t($h['hours'] ?? '', 120), 'note' => $t($h['note'] ?? '', 240)]; }
   if (!empty($c['legal']) && is_array($c['legal'])) { $l = $c['legal']; $o['legal'] = ['privacy' => $pairs($l['privacy'] ?? null, 20, 120, 1500), 'terms' => $pairs($l['terms'] ?? null, 20, 120, 1500)]; }
   if (!empty($c['footer']) && is_array($c['footer'])) $o['footer'] = ['about' => $t($c['footer']['about'] ?? '', 320)];
