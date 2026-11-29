@@ -42,7 +42,7 @@ class ProgramDetail extends StatelessWidget {
     final faqs = (p['faqs'] as List? ?? const []).whereType<List>().toList();
     return Scaffold(
       appBar: AppBar(title: Text(s(p['name']))),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: st.loggedIn ? null : SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: FilledButton(

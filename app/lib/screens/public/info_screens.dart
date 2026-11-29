@@ -60,8 +60,10 @@ class AboutScreen extends StatelessWidget {
             Expanded(child: StatTile(st.rupees(st.fee), 'One-time fee', icon: Icons.payments_rounded)),
           ]),
         ),
-        const Gap(18),
-        GoldButton(text: 'APPLY NOW', icon: Icons.arrow_forward_rounded, onTap: () => pushPage(context, const ApplyScreen(standalone: true))),
+        if (!st.loggedIn) ...[
+          const Gap(18),
+          GoldButton(text: 'APPLY NOW', icon: Icons.arrow_forward_rounded, onTap: () => pushPage(context, const ApplyScreen(standalone: true))),
+        ],
       ]),
     );
   }
@@ -211,8 +213,13 @@ class FounderScreen extends StatelessWidget {
           ),
         const Gap(6),
         const FCard(pad: 14, child: Text('Good to know: startup support is mentorship and guidance. It does not include investment or funding, and outcomes depend on the founder\'s effort and market conditions. Confirm legal, tax and registration questions with qualified professionals.', style: TextStyle(fontSize: 13, height: 1.5))),
-        const Gap(16),
-        GoldButton(text: 'APPLY AND TELL US YOUR IDEA', icon: Icons.rocket_launch_rounded, onTap: () => pushPage(context, const ApplyScreen(standalone: true))),
+        if (!st.loggedIn) ...[
+          const Gap(16),
+          GoldButton(text: 'APPLY AND TELL US YOUR IDEA', icon: Icons.rocket_launch_rounded, onTap: () => pushPage(context, const ApplyScreen(standalone: true))),
+        ] else ...[
+          const Gap(16),
+          const Text('Interested in the Founder Sprint? Tell your mentor or the admissions team.', style: TextStyle(color: C.muted, height: 1.45)),
+        ],
       ]),
     );
   }
