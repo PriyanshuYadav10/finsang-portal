@@ -50,6 +50,7 @@ function buildState(user) {
   S.site = store.get('settings', 'site');
   S.content = store.get('settings', 'content') || {};
   S.chatOn = !!process.env.GROQ_API_KEY;
+  S.videoMax = Math.floor(MAX_VIDEO / 1048576);
   S.watched = {}; S.certReq = []; S.users = [];
   if (user && user.role === 'student') {
     const w = store.get('watched', user.email); if (w) S.watched[user.email] = w.map;
@@ -201,12 +202,14 @@ app.post('/api/sync', A.requireUser, wrap((req, res) => {
       if (!acl.COLLS.includes(coll)) throw new acl.Deny('Unknown collection.');
       for (const id of (c.del || [])) {
         const od = store.get(coll, id); acl.validateDelete(u, coll, od); store.del(coll, id);
+        if (coll === 'programs') dropVideos(od, null);
         if (coll === 'documents' && od && od.fileId) { q('DELETE FROM files WHERE id=?').run(od.fileId); try { fs.unlinkSync(path.join(UPLOAD_DIR, od.fileId)); } catch (e) {} }
       }
       for (const d of (c.upsert || [])) {
         const od = store.get(coll, d && d.id);
         const nd = acl.validateWrite(u, coll, d, od);
         store.put(coll, nd.id, nd);
+        if (coll === 'programs') dropVideos(od, nd);
       }
     }
     const b = req.body;
@@ -235,14 +238,43 @@ const studentRec = (email) => store.all('students').find((s) => s.email === emai
 /* ---------------- files ---------------- */
 const EXT = { material: ['pdf', 'ppt', 'pptx', 'doc', 'docx', 'zip', 'xls', 'xlsx', 'txt', 'png', 'jpg', 'jpeg', 'mp4'],
   submission: ['pdf', 'doc', 'docx', 'zip', 'txt', 'png', 'jpg', 'jpeg', 'ppt', 'pptx', 'xls', 'xlsx'], resume: ['pdf', 'doc', 'docx'],
-  document: ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'] };
-const MIME = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', mp4: 'video/mp4', txt: 'text/plain; charset=utf-8' };
+  document: ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'], video: ['mp4', 'webm', 'mov', 'm4v'] };
+const MAX_VIDEO = Math.max(1, +process.env.MAX_VIDEO_MB || 500) * 1048576;
+const MIME = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', m4v: 'video/x-m4v', txt: 'text/plain; charset=utf-8' };
+/* Videos are streamed straight to disk (never held in memory), with a size cap (MAX_VIDEO_MB, default 500). */
+function streamVideo(req, res) {
+  const name = path.basename(str(req.query.name, 200)).replace(/[^\w.\- ()]/g, '_');
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (!EXT.video.includes(ext)) return res.status(400).json({ error: 'Video type not allowed. Use: ' + EXT.video.join(', ') });
+  const declared = +req.headers['content-length'] || 0;
+  if (declared > MAX_VIDEO) return res.status(413).json({ error: 'Video is too large. The limit is ' + Math.floor(MAX_VIDEO / 1048576) + ' MB.' });
+  const id = crypto.randomBytes(12).toString('hex'), file = path.join(UPLOAD_DIR, id);
+  const out = fs.createWriteStream(file); let n = 0, done = false;
+  const fail = (code, msg) => { if (done) return; done = true; out.destroy(); fs.unlink(file, () => {}); if (!res.headersSent) res.status(code).json({ error: msg }); req.unpipe(out); if (code === 413) req.resume(); };
+  req.on('data', (c) => { n += c.length; if (n > MAX_VIDEO) fail(413, 'Video is too large. The limit is ' + Math.floor(MAX_VIDEO / 1048576) + ' MB.'); });
+  req.on('aborted', () => fail(499, 'Upload cancelled.'));
+  out.on('error', () => fail(500, 'Could not store the video.'));
+  out.on('finish', () => {
+    if (done) return;
+    if (!n) { done = true; fs.unlink(file, () => {}); return res.status(400).json({ error: 'Empty file.' }); }
+    done = true; q('INSERT INTO files(id,name,size,kind,owner) VALUES(?,?,?,?,?)').run(id, name, n, 'video', req.user.email);
+    res.json({ id, name, size: n });
+  });
+  req.pipe(out);
+}
+/* delete uploaded lesson videos that a program no longer references */
+const videoIds = (p) => new Set(((p && p.modules) || []).flatMap((m) => (m.videos || []).map((v) => v.fileId).filter(Boolean)));
+function dropVideos(oldP, newP) {
+  const keep = videoIds(newP);
+  for (const id of videoIds(oldP)) if (!keep.has(id)) { q('DELETE FROM files WHERE id=? AND kind=?').run(id, 'video'); fs.unlink(path.join(UPLOAD_DIR, id), () => {}); }
+}
 app.post('/api/upload', (req, res, next) => {
   const kind = String(req.query.kind || '');
   const anon = !req.user;
   if (!EXT[kind]) return res.status(400).json({ error: 'Bad upload kind.' });
   if (anon && kind !== 'resume') return res.status(401).json({ error: 'Please log in.' });
-  if (!anon && ((kind === 'material' && req.user.role === 'student') || (kind === 'submission' && req.user.role !== 'student') || (kind === 'document' && req.user.role !== 'student'))) return res.status(403).json({ error: 'Not allowed.' });
+  if (!anon && ((kind === 'material' && req.user.role === 'student') || (kind === 'submission' && req.user.role !== 'student') || (kind === 'document' && req.user.role !== 'student') || (kind === 'video' && !['admin', 'trainer'].includes(req.user.role)))) return res.status(403).json({ error: 'Not allowed.' });
+  if (kind === 'video') return streamVideo(req, res);
   (anon ? A.limit('upl', 10, 3600000) : (_q, _s, n) => n())(req, res, () =>
     express.raw({ type: () => true, limit: kind === 'resume' ? '5mb' : kind === 'document' ? '10mb' : '25mb' })(req, res, next));
 }, wrap((req, res) => {
@@ -259,7 +291,7 @@ app.get('/api/files/:id', A.requireUser, wrap((req, res) => {
   const f = q('SELECT * FROM files WHERE id=?').get(String(req.params.id));
   if (!f || !/^[a-f0-9]{24}$/.test(f.id)) return res.status(404).json({ error: 'Not found.' });
   const u = req.user;
-  const ok = u.role === 'admin' || (f.kind === 'material') || f.owner === u.email || (u.role === 'trainer' && f.kind !== 'material' && f.kind !== 'document');
+  const ok = u.role === 'admin' || (f.kind === 'material') || (f.kind === 'video') || f.owner === u.email || (u.role === 'trainer' && f.kind !== 'material' && f.kind !== 'video' && f.kind !== 'document');
   if (!ok) return res.status(403).json({ error: 'Not allowed.' });
   const ext = f.name.split('.').pop().toLowerCase();
   const inline = req.query.dl !== '1' && MIME[ext];
@@ -396,9 +428,11 @@ app.get('/sw.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); re
 app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'], maxAge: 0, index: 'index.html' }));
 app.use((req, res) => res.status(404).sendFile(path.join(__dirname, '..', 'public', 'index.html')));
 
-if (require.main === module) app.listen(PORT, () => {
+if (require.main === module) { const srv = app.listen(PORT, () => {
   console.log(`Finsang portal running at ${BASE_URL}`);
   try { if (process.env.NODE_ENV === 'production' && fs.statSync(require('./db').DATA_DIR).dev === fs.statSync('/').dev)
     console.warn('[WARNING] The data directory is NOT on a mounted volume: the database and uploads will be erased on every redeploy. Mount a persistent volume at ' + require('./db').DATA_DIR); } catch (e) {}
+
 });
+  srv.requestTimeout = 60 * 60 * 1000; srv.headersTimeout = 65 * 1000; } // allow long video uploads
 module.exports = app;

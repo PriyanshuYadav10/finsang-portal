@@ -55,11 +55,12 @@ function clean_content(array $p): array {
   $ids = [];
   $uniq = function ($x) use (&$ids) { $x = str($x, 80); if ($x === '' || isset($ids[$x])) deny('Content items need unique ids.'); $ids[$x] = 1; return $x; };
   $url = function ($u) { $u = str($u, 800); return ($u === '' || is_http($u)) ? $u : ''; };
+  $vfile = function ($id) { $id = str($id, 80); return (preg_match('/^[a-f0-9]{24}$/', $id) && q('SELECT 1 FROM files WHERE id=? AND kind=?', [$id, 'video'])->fetch()) ? $id : ''; };
   $rows = fn($k) => array_filter(arr($p[$k] ?? null), 'is_array');
-  $modules = array_values(array_map(function ($m) use ($uniq, $url) {
+  $modules = array_values(array_map(function ($m) use ($uniq, $url, $vfile) {
     return [
       'id' => $uniq($m['id'] ?? ''), 'title' => str($m['title'] ?? '', 200),
-      'videos' => array_values(array_map(fn($v) => ['id' => $uniq($v['id'] ?? ''), 'title' => str($v['title'] ?? '', 200), 'url' => $url($v['url'] ?? ''),
+      'videos' => array_values(array_map(fn($v) => ['id' => $uniq($v['id'] ?? ''), 'title' => str($v['title'] ?? '', 200), 'url' => $url($v['url'] ?? ''), 'fileId' => $vfile($v['fileId'] ?? ''), 'fileName' => str($v['fileName'] ?? '', 200),
         'dur' => max(1, num($v['dur'] ?? null, 10)), 'desc' => str($v['desc'] ?? '', 1000)], array_filter(arr($m['videos'] ?? null), 'is_array'))),
       'docs' => array_values(array_map(fn($d) => ['id' => $uniq($d['id'] ?? ''), 'title' => str($d['title'] ?? '', 200),
         'type' => in_array($d['type'] ?? null, ['PDF', 'PPT', 'DOC', 'ZIP', 'LINK'], true) ? $d['type'] : 'PDF', 'fileId' => str($d['fileId'] ?? '', 80), 'url' => $url($d['url'] ?? '')],

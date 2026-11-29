@@ -46,6 +46,7 @@ function build_state(?array $user): array {
   $S['site'] = store::get('settings', 'site');
   $S['content'] = store::get('settings', 'content') ?: new stdClass;
   $S['chatOn'] = groq_key() !== '';
+  $S['videoMax'] = (int)floor(video_max() / 1048576);
   $S['watched'] = []; $S['certReq'] = []; $S['users'] = [];
   if ($user && $user['role'] === 'student') {
     $w = store::get('watched', $user['email']); if ($w) $S['watched'][$user['email']] = $w['map'];
@@ -209,6 +210,12 @@ route('POST', '/contact', function () {
   out(['ok' => true]);
 });
 
+/* delete uploaded lesson videos that a program no longer references */
+function video_ids($p): array { $o = []; foreach (($p['modules'] ?? []) as $m) foreach (($m['videos'] ?? []) as $v) if (!empty($v['fileId'])) $o[$v['fileId']] = 1; return $o; }
+function drop_videos($old, $new): void {
+  $keep = video_ids($new);
+  foreach (array_keys(video_ids($old)) as $id) if (!isset($keep[$id]) && preg_match('/^[a-f0-9]{24}$/', $id)) { q('DELETE FROM files WHERE id=? AND kind=?', [$id, 'video']); @unlink(upload_dir() . '/' . $id); }
+}
 /* ---------------- sync (role-checked writes) ---------------- */
 route('POST', '/sync', function () use ($user) {
   require_user($user);
@@ -219,12 +226,14 @@ route('POST', '/sync', function () use ($user) {
       if (!is_array($c)) continue;
       foreach (arr($c['del'] ?? null) as $id) {
         $od = store::get($coll, $id); validate_delete($user, $coll, $od); store::del($coll, $id);
+        if ($coll === 'programs') drop_videos($od, null);
         if ($coll === 'documents' && $od && !empty($od['fileId']) && preg_match('/^[a-f0-9]{24}$/', $od['fileId'])) { q('DELETE FROM files WHERE id=?', [$od['fileId']]); @unlink(upload_dir() . '/' . $od['fileId']); }
       }
       foreach (arr($c['upsert'] ?? null) as $d) {
         $od = (is_array($d) && isset($d['id']) && is_scalar($d['id'])) ? store::get($coll, $d['id']) : null;
         $nd = validate_write($user, $coll, $d, $od);
         store::put($coll, $nd['id'], $nd);
+        if ($coll === 'programs') drop_videos($od, $nd);
       }
     }
     $w = B('watched');
@@ -253,14 +262,32 @@ route('POST', '/sync', function () use ($user) {
 /* ---------------- files ---------------- */
 const EXT = ['material' => ['pdf', 'ppt', 'pptx', 'doc', 'docx', 'zip', 'xls', 'xlsx', 'txt', 'png', 'jpg', 'jpeg', 'mp4'],
   'submission' => ['pdf', 'doc', 'docx', 'zip', 'txt', 'png', 'jpg', 'jpeg', 'ppt', 'pptx', 'xls', 'xlsx'], 'resume' => ['pdf', 'doc', 'docx'],
-  'document' => ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx']];
-const MIMES = ['pdf' => 'application/pdf', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'mp4' => 'video/mp4', 'txt' => 'text/plain; charset=utf-8'];
+  'document' => ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'], 'video' => ['mp4', 'webm', 'mov', 'm4v']];
+const MIMES = ['pdf' => 'application/pdf', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'mp4' => 'video/mp4', 'webm' => 'video/webm', 'mov' => 'video/quicktime', 'm4v' => 'video/x-m4v', 'txt' => 'text/plain; charset=utf-8'];
+/* Largest video we accept: the configured limit (default 500 MB) but never more than the host lets PHP receive (post_max_size) */
+function ini_bytes(string $v): int { $v = trim($v); if ($v === '' || $v === '-1') return PHP_INT_MAX; $n = (float)$v; switch (strtolower(substr($v, -1))) { case 'g': $n *= 1024; case 'm': $n *= 1024; case 'k': $n *= 1024; } return (int)$n; }
+function video_max(): int { return max(1048576, min((int)(cfg('max_video_mb', 500)) * 1048576, ini_bytes((string)ini_get('post_max_size')) - 65536)); }
 
 route('POST', '/upload', function () use ($user) {
   $kind = (string)($_GET['kind'] ?? '');
   if (!isset(EXT[$kind])) fail('Bad upload kind.');
   if (!$user && $kind !== 'resume') fail('Please log in.', 401);
-  if ($user && (($kind === 'material' && $user['role'] === 'student') || ($kind === 'submission' && $user['role'] !== 'student') || ($kind === 'document' && $user['role'] !== 'student'))) fail('Not allowed.', 403);
+  if ($user && (($kind === 'material' && $user['role'] === 'student') || ($kind === 'submission' && $user['role'] !== 'student') || ($kind === 'document' && $user['role'] !== 'student') || ($kind === 'video' && !in_array($user['role'], ['admin', 'trainer'], true)))) fail('Not allowed.', 403);
+  if ($kind === 'video') {
+    @set_time_limit(0); @ignore_user_abort(false);
+    $nm = preg_replace('/[^\w.\- ()]/u', '_', basename(str($_GET['name'] ?? '', 200)));
+    if (!in_array(strtolower(pathinfo($nm, PATHINFO_EXTENSION)), EXT['video'], true)) fail('Video type not allowed. Use: ' . implode(', ', EXT['video']));
+    $maxv = video_max(); $declared = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+    if ($declared > $maxv) fail('Video is too large for this server. The limit is ' . (int)floor($maxv / 1048576) . ' MB. Ask your host to raise post_max_size / upload_max_filesize, or paste a YouTube or Vimeo link instead.', 413);
+    $vid = bin2hex(random_bytes(12)); $vpath = upload_dir() . '/' . $vid;
+    $in = fopen('php://input', 'rb'); $out = fopen($vpath, 'wb'); $n = 0;
+    if (!$in || !$out) fail('Could not store the video.', 500);
+    while (!feof($in)) { $chunk = fread($in, 1048576); if ($chunk === false || $chunk === '') break; $n += strlen($chunk); if ($n > $maxv) { fclose($out); fclose($in); @unlink($vpath); fail('Video is too large.', 413); } fwrite($out, $chunk); }
+    fclose($out); fclose($in);
+    if ($n === 0 || ($declared > 0 && $n < $declared)) { @unlink($vpath); fail('The upload did not arrive in full. The server limit may have been exceeded: ask your host to raise post_max_size and upload_max_filesize, or use a smaller file or a video link.', 413); }
+    q('INSERT INTO files(id,name,size,kind,owner) VALUES(?,?,?,?,?)', [$vid, $nm, $n, 'video', $user['email']]);
+    out(['id' => $vid, 'name' => $nm, 'size' => $n]);
+  }
   if (!$user) limit('upl', 10, 3600000);
   $max = $kind === 'resume' ? 5 * 1048576 : ($kind === 'document' ? 10 * 1048576 : 25 * 1048576);
   if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $max) fail('File too large.', 413);
@@ -280,7 +307,7 @@ route('GET', '/files/([^/]+)', function ($fid) use ($user) {
   $f = preg_match('/^[a-f0-9]{24}$/', $fid) ? q('SELECT * FROM files WHERE id=?', [$fid])->fetch() : null;
   $file = $f ? upload_dir() . '/' . $f['id'] : '';
   if (!$f || !is_file($file)) fail('Not found.', 404);
-  $ok = $user['role'] === 'admin' || $f['kind'] === 'material' || $f['owner'] === $user['email'] || ($user['role'] === 'trainer' && $f['kind'] !== 'material' && $f['kind'] !== 'document');
+  $ok = $user['role'] === 'admin' || $f['kind'] === 'material' || $f['kind'] === 'video' || $f['owner'] === $user['email'] || ($user['role'] === 'trainer' && $f['kind'] !== 'material' && $f['kind'] !== 'video' && $f['kind'] !== 'document');
   if (!$ok) fail('Not allowed.', 403);
   $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
   $inline = (($_GET['dl'] ?? '') !== '1') && isset(MIMES[$ext]);

@@ -19,7 +19,11 @@ FS.api=async(method,url,body)=>{
   return d;
 };
 FS.err=e=>FS.toast((e&&e.message)||'Something went wrong');
-FS.upload=async(file,kind)=>{
+FS.upload=async(file,kind,onProgress)=>{
+  if(onProgress)return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST','/api/upload?kind='+kind+'&name='+encodeURIComponent(file.name));x.withCredentials=true;x.setRequestHeader('Content-Type','application/octet-stream');
+   x.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded/e.total)};
+   x.onload=()=>{let d={};try{d=JSON.parse(x.responseText)}catch(e){}x.status>=200&&x.status<300?res(d):rej(new Error(d.error||(x.status===413?'The file is too large for this server.':'Upload failed')))};
+   x.onerror=()=>rej(new Error('Upload failed. Check your connection and try again.'));x.ontimeout=()=>rej(new Error('Upload timed out.'));x.send(file)});
   const r=await fetch('/api/upload?kind='+kind+'&name='+encodeURIComponent(file.name),{method:'POST',body:file,credentials:'same-origin',headers:{'Content-Type':'application/octet-stream'}});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Upload failed');return d;
 };
@@ -84,7 +88,7 @@ FS.program=id=>FS.state.programs.find(p=>p.id===id);
 FS.modules=pid=>{
   const p=FS.program(pid);if(!p)return[];
   return (p.modules||[]).map((m,mi)=>({idx:mi,id:m.id,title:m.title,docs:m.docs||[],
-    vids:(m.videos||[]).map(v=>({id:v.id,title:v.title,url:v.url,mi,dur:v.dur||10,
+    vids:(m.videos||[]).map(v=>({id:v.id,title:v.title,url:v.url,fileId:v.fileId||'',fileName:v.fileName||'',mi,dur:v.dur||10,
       desc:v.desc||`In this lesson you will cover "${v.title}": key concepts, a guided walkthrough and a short practice task.`}))}));
 };
 FS.videos=pid=>FS.modules(pid).flatMap(m=>m.vids);

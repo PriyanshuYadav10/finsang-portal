@@ -94,6 +94,25 @@ const start = async () => {
     ok(pub.about.cards.length === 1 && pub.evil === undefined, 'unknown keys dropped');
     ok((await call('admin', 'POST', '/api/sync', { content: {} })).s === 200 && Object.keys((await call('anon', 'GET', '/api/bootstrap')).d.state.content).join() === 'id', 'resetting content removes all overrides');
 
+    // ---- video file upload
+    const upVid = async (who, name, body) => { const r = await fetch(base + '/api/upload?kind=video&name=' + encodeURIComponent(name), { method: 'POST', headers: { cookie: jar[who] || '', 'content-type': 'application/octet-stream' }, body }); return { s: r.status, d: await r.json().catch(() => ({})) }; };
+    const vbuf = Buffer.alloc(300000, 7);
+    ok((await upVid('smoke', 'a.mp4', vbuf)).s === 403 && (await upVid('anon', 'a.mp4', vbuf)).s === 401, 'students and visitors cannot upload videos');
+    ok((await upVid('admin', 'a.exe', vbuf)).s === 400, 'non-video extensions rejected');
+    const v1 = await upVid('admin', 'Lesson 1.mp4', vbuf);
+    ok(v1.s === 200 && /^[a-f0-9]{24}$/.test(v1.d.id) && v1.d.size === 300000, 'admin uploads a video file');
+    const vr = await fetch(base + '/api/files/' + v1.d.id, { headers: { cookie: jar.smoke, range: 'bytes=0-99' } });
+    ok(vr.status === 206 && (await vr.arrayBuffer()).byteLength === 100 && /video\/mp4/.test(vr.headers.get('content-type')), 'a logged-in student can stream it (range request)');
+    ok((await fetch(base + '/api/files/' + v1.d.id)).status === 401, 'logged-out visitors cannot watch it');
+    const pg = (await call('admin', 'GET', '/api/bootstrap')).d.state.programs[0];
+    const np = JSON.parse(JSON.stringify(pg)); np.modules[0].videos = (np.modules[0].videos || []).concat([{ id: 'VTEST1', title: 'Uploaded lesson', url: '', fileId: v1.d.id, fileName: 'Lesson 1.mp4', dur: 5, desc: '' }, { id: 'VTEST2', title: 'Bad ref', url: '', fileId: 'f'.repeat(24), dur: 5, desc: '' }]);
+    ok((await call('admin', 'POST', '/api/sync', { changes: { programs: { upsert: [np] } } })).s === 200, 'lesson saved with the uploaded file');
+    const vs = (await call('smoke', 'GET', '/api/bootstrap')).d.state.programs.flatMap(x => x.modules.flatMap(m => m.videos));
+    ok(vs.some(v => v.id === 'VTEST1' && v.fileId === v1.d.id) && vs.find(v => v.id === 'VTEST2').fileId === '', 'file id kept for real uploads, fake ids dropped');
+    np.modules[0].videos = np.modules[0].videos.filter(v => v.id !== 'VTEST1' && v.id !== 'VTEST2');
+    await call('admin', 'POST', '/api/sync', { changes: { programs: { upsert: [np] } } });
+    ok((await fetch(base + '/api/files/' + v1.d.id, { headers: { cookie: jar.admin } })).status === 404, 'removing the lesson deletes the orphaned video file');
+
     const formPost = await fetch(base + '/api/sync', { method: 'POST', headers: { 'content-type': 'text/plain', cookie: jar.admin }, body: '{}' });
     ok(formPost.status === 415, 'non-JSON state-changing request rejected');
     const nf = async (u) => (await fetch(base + u)).headers.get('content-type') !== 'application/javascript' && !(await (await fetch(base + u)).text()).includes('require(');

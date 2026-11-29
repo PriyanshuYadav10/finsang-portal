@@ -59,12 +59,13 @@ function cleanProgram(p, old) {
 }
 function cleanContent(p) {
   const ids = new Set();
+  const vfile = (id) => { id = str(id, 80); return /^[a-f0-9]{24}$/.test(id) && q('SELECT 1 FROM files WHERE id=? AND kind=?').get(id, 'video') ? id : ''; };
   const uniq = (x) => { x = str(x, 80); if (!x || ids.has(x)) deny('Content items need unique ids.'); ids.add(x); return x; };
   const url = (u) => { u = str(u, 800); return u === '' || /^https?:\/\//i.test(u) ? u : ''; };
   return {
     modules: arr(p.modules).map((m) => ({
       id: uniq(m.id), title: str(m.title, 200),
-      videos: arr(m.videos).map((v) => ({ id: uniq(v.id), title: str(v.title, 200), url: url(v.url), dur: Math.max(1, num(v.dur, 10)), desc: str(v.desc, 1000) })),
+      videos: arr(m.videos).map((v) => ({ id: uniq(v.id), title: str(v.title, 200), url: url(v.url), fileId: vfile(v.fileId), fileName: str(v.fileName, 200), dur: Math.max(1, num(v.dur, 10)), desc: str(v.desc, 1000) })),
       docs: arr(m.docs).map((d) => ({ id: uniq(d.id), title: str(d.title, 200), type: ['PDF', 'PPT', 'DOC', 'ZIP', 'LINK'].includes(d.type) ? d.type : 'PDF', fileId: str(d.fileId, 80), url: url(d.url) }))
     })),
     assignments: arr(p.assignments).map((a) => ({ id: uniq(a.id), title: str(a.title, 200), desc: str(a.desc, 3000), due: str(a.due, 10), marks: Math.max(1, num(a.marks, 25)), fileId: str(a.fileId, 80) })),
