@@ -157,6 +157,18 @@ A.pwForm=()=>FS.modal(`<h3>Change password</h3><form onsubmit="return A.pwSave(e
 A.pwSave=async e=>{e.preventDefault();try{await FS.api('POST','/api/password',{current:e.target.c.value,password:e.target.n.value});FS.closeModal();FS.toast('Password updated')}catch(x){FS.err(x)}return false};
 A.switchProg=pid=>{const r=FS.studentRec(FS.user().email);if(r){r.program=pid;FS.save();FS.toast('Now viewing '+FS.pname(pid));FS.render(true)}};
 
+/* ---------- links: make every in-app link work, including ones created after the page loads ---------- */
+/* 1) any "#/page" link (also added later: results, errors, pop-ups, chat) opens the real page */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#/"]');if(!a||e.defaultPrevented)return;
+ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button>0)return; // let "open in new tab" use the converted href below
+ e.preventDefault();FS.go(a.getAttribute('href'))});
+/* 2) rewrite those links to real URLs as they appear (right-click / open in new tab / copy link then work) */
+new MutationObserver(m=>{for(const x of m)for(const n of x.addedNodes)if(n.nodeType===1){if(n.matches&&n.matches('a[href^="#/"]'))n.setAttribute('href',FS.toUrl(n.getAttribute('href')));FS.fixLinks(n)}}).observe(document.documentElement,{childList:true,subtree:true});
+/* 3) email and phone links: if no mail/phone app opens (common on desktops), copy the value and say so */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="mailto:"],a[href^="tel:"]');if(!a)return;
+ const tel=a.getAttribute('href').startsWith('tel:'),v=a.getAttribute('href').replace(/^(mailto:|tel:)/,'').split('?')[0];
+ setTimeout(()=>{if(document.hasFocus()&&!document.hidden){try{navigator.clipboard&&navigator.clipboard.writeText(v)}catch(x){}FS.toast((tel?'Phone number':'Email address')+' copied: '+v)}},1300)});
+
 /* ---------- show / hide password toggle for every password field ---------- */
 FS.eyes=(root)=>(root||document).querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{i.setAttribute('data-eye','1');
  const w=document.createElement('span');w.className='pw';i.parentNode.insertBefore(w,i);w.appendChild(i);
