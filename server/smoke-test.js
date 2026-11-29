@@ -167,6 +167,7 @@ const start = async () => {
     ok((await ci('smoke', 'out', 26.9124, 75.7873)).s === 200 && (await ci('smoke', 'out', 26.9124, 75.7873)).s === 403, 'check out works once');
     ok((await call('smoke', 'GET', '/api/bootstrap')).d.state.checkins.length === 1 && (await call('smoke', 'POST', '/api/sync', { changes: { checkins: { upsert: [{ id: 'x|2026-01-01', email: 'x', name: 'x' }] } } })).s === 403, 'a student sees only their own records and cannot write them directly');
     ok((await call('admin', 'GET', '/api/bootstrap')).d.state.checkins.length === 1, 'admin sees the check-ins');
+    ok((await ci('admin', 'in', 26.9124, 75.7873)).s === 403 && (await ci('tia', 'in', 26.9124, 75.7873)).s === 403, 'admins, HR and teachers cannot check in (students only)');
 
     // ---- video file upload
     const upVid = async (who, name, body) => { const r = await fetch(base + '/api/upload?kind=video&name=' + encodeURIComponent(name), { method: 'POST', headers: { cookie: jar[who] || '', 'content-type': 'application/octet-stream' }, body }); return { s: r.status, d: await r.json().catch(() => ({})) }; };

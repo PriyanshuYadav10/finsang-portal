@@ -291,6 +291,7 @@ function metres(float $a1, float $o1, float $a2, float $o2): float {
 route('POST', '/checkin', function () use ($user) {
   require_user($user); limit('checkin', 30, 600000);
   $site = store::get('settings', 'site') ?: [];
+  if ($user['role'] !== 'student') fail('Check-in is for students only.', 403);
   $act = B('action') === 'out' ? 'out' : (B('action') === 'in' ? 'in' : '');
   if ($act === '') deny('Choose check in or check out.');
   if (!is_numeric($site['attLat'] ?? null) || !is_numeric($site['attLng'] ?? null)) fail('The attendance location is not set yet. Please ask the admin to set it in Settings.');

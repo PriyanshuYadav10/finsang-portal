@@ -86,7 +86,7 @@ FS.mountPortal=(role,page,title,html)=>{
     <div class="drop" id="np"><div class="dh"><b>Notifications</b><span class="hint">${unreadN} item${unreadN===1?'':'s'}</span></div>${notes.map(n=>`<a class="di" href="${n[3]}"><i>${n[0]}</i><div><b>${E(n[1])}</b>${n[2]?`<small>${E(n[2])}</small>`:''}</div>${n[4]?`<time>${FS.fmt(n[4])}</time>`:''}</a>`).join('')||'<div class="empty" style="padding:26px">You are all caught up ✨</div>'}</div></div>
    <div class="tb-wrap"><button class="avatar" onclick="A.drop('um',event)" aria-label="Account">${E(initials(u.name))}</button>
     <div class="drop sm" id="um"><div class="dh"><div><b>${E(u.name)}</b><small>${E(u.email)}</small></div></div><a class="di" href="#/"><i>🌐</i><div><b>Public website</b></div></a><a class="di" href="#" onclick="A.pwForm();return false"><i>🔑</i><div><b>Change password</b></div></a><a class="di" href="#" onclick="A.logout();return false"><i>🚪</i><div><b>Log out</b></div></a></div></div></div></div>
-  ${role==='student'&&page!=='profile'?FS.profileBar():''}<div class="pbody view">${(page==='dashboard'||page==='overview')?FS.checkinCard():''}${html}</div></div></div>`;
+  ${role==='student'&&page!=='profile'?FS.profileBar():''}<div class="pbody view">${(role==='student'&&page==='dashboard')?FS.checkinCard():''}${html}</div></div></div>`;
   FS.polish();
 };
 FS.profileBar=()=>{const me=FS.studentRec(FS.user().email);if(!me)return'';let hid=false;try{hid=sessionStorage.getItem('fs_pbar')==='1'}catch(e){}

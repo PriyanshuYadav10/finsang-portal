@@ -257,6 +257,7 @@ const istDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ko
 /* check in / check out: the server measures the distance to the centre, so the browser cannot cheat the radius rule */
 app.post('/api/checkin', A.requireUser, A.limit('checkin', 30, 600000), wrap((req, res) => {
   const u = req.user, site = store.get('settings', 'site') || {}, b = req.body || {};
+  if (u.role !== 'student') return res.status(403).json({ error: 'Check-in is for students only.' });
   const act = b.action === 'out' ? 'out' : b.action === 'in' ? 'in' : '';
   if (!act) throw new acl.Deny('Choose check in or check out.');
   if (!Number.isFinite(site.attLat) || !Number.isFinite(site.attLng)) return res.status(400).json({ error: 'The attendance location is not set yet. Please ask the admin to set it in Settings.' });

@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/store.dart';
 import '../../core/theme.dart';
-import '../../widgets/checkin_card.dart';
 import '../../widgets/common.dart';
 import '../student/student_home.dart' show greeting;
 
@@ -30,8 +29,6 @@ class StaffOverview extends StatelessWidget {
           Text(st.isTeacher ? 'Here is what needs you today.' : 'Here is what is happening at Finsang.', style: const TextStyle(color: Color(0xFFBDBAB0))),
         ]),
       ),
-      const Gap(14),
-      const CheckinCard(),
       const Gap(14),
       GridView.count(
         shrinkWrap: true,
