@@ -1181,3 +1181,5 @@ img.pt-lg.wide{max-width:230px;height:84px}
 .pf2-ck{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pf2-ck label{display:flex;gap:8px;align-items:center;font-weight:500;font-size:.88rem;border:1px solid var(--line);padding:9px 10px;cursor:pointer;margin:0}.pf2-ck input{width:auto;min-height:0;margin:0}
 @media(max-width:560px){.pf2-ck{grid-template-columns:1fr}}
 .pf2-f .okmsg{padding:140px 10px}
+
+.pt-w{display:inline-block;margin-top:14px;font-weight:700;font-size:.88rem;color:var(--gold-dark);text-decoration:none;border-bottom:1px solid currentColor;word-break:break-all}.pt-w:hover{color:#11110f}

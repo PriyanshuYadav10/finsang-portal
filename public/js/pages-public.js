@@ -37,7 +37,7 @@ const mergeC=(d,c)=>{if(Array.isArray(d))return Array.isArray(c)&&c.length?c:d;i
  if(typeof d==='boolean')return typeof c==='boolean'?c:d;return typeof c==='string'&&c!==''?c:d};
 FS.C=()=>mergeC(FS.CD(),FS.state.content||{});
 /* rebuild FS.ORGS (partners) from the merged content; the first partner is always "finsang", the organizer */
-FS.applyContent=()=>{const ps=FS.C().partners.map(p=>(!p.logo&&FS.ORGS0[p.id]&&FS.ORGS0[p.id].logo)?Object.assign({},p,{logo:FS.ORGS0[p.id].logo,wide:FS.ORGS0[p.id].wide}):p),o={};ps.forEach(p=>{o[p.id]=p});if(!o.finsang)o.finsang=ps[0];FS.ORGS=o};
+FS.applyContent=()=>{const ps=FS.C().partners.map(p=>(FS.ORGS0[p.id]&&(!p.logo||!p.web))?Object.assign({},p,{logo:p.logo||FS.ORGS0[p.id].logo,wide:p.wide||FS.ORGS0[p.id].wide,web:p.web||FS.ORGS0[p.id].web||''}):p),o={};ps.forEach(p=>{o[p.id]=p});if(!o.finsang)o.finsang=ps[0];FS.ORGS=o};
 /* {fee} {count} {months} {org} placeholders and [[highlight]] markup */
 FS.fx=t=>{const ps=FS.programs(),mo=ps.map(p=>p.months),mr=mo.length?(Math.min(...mo)===Math.max(...mo)?String(mo[0]):Math.min(...mo)+'–'+Math.max(...mo)):'3–4';
  return String(t==null?'':t).replace(/\{fee\}/g,FS.feeText||'').replace(/\{count\}/g,'5+').replace(/\{months\}/g,mr).replace(/\{org\}/g,(FS.ORGS.finsang||{}).name||'')};
@@ -221,7 +221,7 @@ function partnerCards(){const ks=Object.keys(FS.ORGS),tint=c=>/^#[0-9a-f]{6}$/i.
  const li=o=>(o.contrib||[]).map(c=>`<li>${E(c)}</li>`).join('');
  const lead=ks[0],o0=FS.ORGS[lead],rest=ks.slice(1);
  const feat=`<article class="pt-f" style="--pc:${E(o0.color)}"><div class="pt-fl">${FS.orgMark(lead,'pt-lg')}<div><span class="pt-r">${E(o0.role)}</span><h3>${E(o0.short||o0.name)}</h3><small>${E(full(o0))}</small></div></div><div class="pt-fr"><p>${E(o0.desc)}</p><ul class="chk">${li(o0)}</ul></div></article>`;
- const card=k=>{const o=FS.ORGS[k];return `<article class="pt-c" style="--pc:${E(o.color)}"><div class="pt-t" style="background:${tint(o.color)}">${FS.orgMark(k,'pt-lg')}</div><div class="pt-b"><span class="pt-r">${E(o.role)}</span><h3>${E(o.short||o.name)}</h3><small>${E(full(o))}</small><p>${E(o.desc)}</p><ul class="chk">${li(o)}</ul></div></article>`};
+ const card=k=>{const o=FS.ORGS[k];return `<article class="pt-c" style="--pc:${E(o.color)}"><div class="pt-t" style="background:${tint(o.color)}">${FS.orgMark(k,'pt-lg')}</div><div class="pt-b"><span class="pt-r">${E(o.role)}</span><h3>${E(o.short||o.name)}</h3><small>${E(full(o))}</small><p>${E(o.desc)}</p><ul class="chk">${li(o)}</ul>${o.web?`<a class="pt-w" href="${E(o.web)}" target="_blank" rel="noopener">🌐 ${E(o.web.replace(/^https?:\/\//,''))} ↗</a>`:''}</div></article>`};
  return `<div class="pt stg">${feat}<div class="pt-g">${rest.map(card).join('')}</div></div>`}
 
 /* Programs listing with search & filters */
@@ -326,7 +326,7 @@ FS.route('/about',()=>{const C=FS.C(),A0=C.about,ps=FS.programs(),ks=Object.keys
 FS.route('/partners',()=>{const ks=Object.keys(FS.ORGS),first=FS.ORGS[ks[0]],rest=ks.slice(1).map(k=>FS.ORGS[k].short||FS.ORGS[k].name);
  FS.mountPublic(`<section class="ph"><div class="wrap"><h1>Partners &amp; Industry Collaborators</h1><p>${E(first.short||first.name)} leads the program${rest.length?`; ${E(rest.length>1?rest.slice(0,-1).join(', ')+' and '+rest[rest.length-1]:rest[0])} contribute practical industry expertise`:''}.</p></div></section><section class="sec"><div class="wrap">${partnerCards()}
  <h2 style="margin:44px 0 16px;text-align:center">Who contributes what</h2><div class="card tw"><table class="tbl pt"><tr><th>Partner</th><th>Role</th><th>Contribution</th></tr>
- ${ks.map(k=>{const o=FS.ORGS[k];return `<tr><td><b>${E(o.short||o.name)}</b><br><span class="hint">${E(o.name)}</span></td><td><span class="tag ${k==='finsang'?'g':'m'}">${E(o.role)}</span></td><td><ul class="chk">${(o.contrib||[]).map(c=>`<li>${E(c)}</li>`).join('')}</ul></td></tr>`}).join('')}</table></div></div></section>
+ ${ks.map(k=>{const o=FS.ORGS[k];return `<tr><td><b>${E(o.short||o.name)}</b><br><span class="hint">${E(o.name)}</span>${o.web?`<br><a href="${E(o.web)}" target="_blank" rel="noopener" class="hint">${E(o.web.replace(/^https?:\/\//,''))} ↗</a>`:''}</td><td><span class="tag ${k==='finsang'?'g':'m'}">${E(o.role)}</span></td><td><ul class="chk">${(o.contrib||[]).map(c=>`<li>${E(c)}</li>`).join('')}</ul></td></tr>`}).join('')}</table></div></div></section>
  <section class="sec alt"><div class="wrap"><div class="pf2"><div class="pf2-i"><span class="pill">Partner with us</span><h2>Interested in partnering with us?</h2><p>We work with colleges, training partners and employers. Tell us how you would like to collaborate and our team will get back to you.</p><ul><li>Hire trained, certified candidates</li><li>Run the program at your college or institute</li><li>Contribute training, projects or mentors</li></ul><div class="pf2-c">Prefer email? <a href="mailto:${E((FS.state.site||{}).email||'info@finsang.in')}">${E((FS.state.site||{}).email||'info@finsang.in')}</a></div></div>
  <form class="card pf2-f" onsubmit="return A.partner(event)"><h3>Partnership enquiry</h3><p class="hint" style="margin:-8px 0 14px">Tell us about your organisation. Fields marked * are required.</p>
  <h4 class="pf2-s">Organisation details</h4>
