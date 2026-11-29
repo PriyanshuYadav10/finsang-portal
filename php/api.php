@@ -30,7 +30,7 @@ if (in_array($method, ['POST', 'PUT', 'DELETE'], true) && !$isUpload) {
   if ($raw !== '' && $raw !== false) { $body = jdec($raw); if (!is_array($body)) fail('Invalid JSON.', 400); }
 }
 function B(string $k, $d = null) { global $body; return $body[$k] ?? $d; }
-function clean_user(?array $u) { return $u ? ['email' => $u['email'], 'name' => $u['name'], 'role' => $u['role'], 'programs' => $u['programs']] : null; }
+function clean_user(?array $u) { return $u ? ['email' => $u['email'], 'name' => $u['name'], 'role' => $u['role'], 'programs' => $u['programs'], 'perms' => eff_perms($u)] : null; }
 function route(string $m, string $pattern, callable $fn) {
   global $method, $path;
   if ($method !== $m) return;
@@ -52,11 +52,11 @@ function build_state(?array $user): array {
     $w = store::get('watched', $user['email']); if ($w) $S['watched'][$user['email']] = $w['map'];
     $S['certReq'] = store::get('certReq', $user['email']) ? [$user['email']] : [];
   }
-  if ($user && $user['role'] === 'admin') {
-    foreach (store::all('watched') as $w) $S['watched'][$w['id']] = $w['map'];
-    $S['certReq'] = array_map(fn($c) => $c['id'], store::all('certReq'));
-    $S['users'] = array_values(array_map(fn($u) => ['id' => $u['id']] + clean_user($u) + ['created' => $u['created']], array_filter(users::all(), fn($u) => $u['role'] !== 'student')));
+  if ($user && ($user['role'] === 'admin' || $user['role'] === 'hr')) {
+    if (can_perm($user, 'students') || can_perm($user, 'reports')) foreach (store::all('watched') as $w) $S['watched'][$w['id']] = $w['map'];
+    if (can_perm($user, 'certificates') || can_perm($user, 'reports')) $S['certReq'] = array_map(fn($c) => $c['id'], store::all('certReq'));
   }
+  if ($user && $user['role'] === 'admin') $S['users'] = array_values(array_map(fn($u) => ['id' => $u['id']] + clean_user($u) + ['perms' => $u['perms'], 'created' => $u['created']], array_filter(users::all(), fn($u) => $u['role'] !== 'student')));
   if (!$user) $S['site'] = ['fee' => $S['site']['fee'], 'mrp' => $S['site']['mrp'] ?? null, 'email' => $S['site']['email'], 'phone' => $S['site']['phone'], 'address' => $S['site']['address'], 'applicationsOpen' => $S['site']['applicationsOpen']];
   $S['watched'] = (object)array_map(fn($m) => (object)$m, $S['watched']);
   return $S;
@@ -247,16 +247,16 @@ route('POST', '/sync', function () use ($user) {
     $cr = B('certReq');
     if (is_array($cr)) {
       if ($user['role'] === 'student' && !empty($cr['add'])) { if (!student_of($user['email'])) deny('No enrollment.'); store::put('certReq', $user['email'], ['id' => $user['email']]); }
-      if ($user['role'] === 'admin') foreach (arr($cr['remove'] ?? null) as $e) store::del('certReq', $e);
+      if ($user['role'] === 'admin' || ($user['role'] === 'hr' && can_perm($user, 'certificates'))) foreach (arr($cr['remove'] ?? null) as $e) store::del('certReq', $e);
     }
     if (array_key_exists('content', $GLOBALS['body'])) {
-      if ($user['role'] !== 'admin') deny('Only admins can change website content.');
+      if (!($user['role'] === 'admin' || ($user['role'] === 'hr' && can_perm($user, 'website')))) deny('You do not have access to website content.');
       $cc = clean_site_content(B('content'));
       store::put('settings', 'content', ['id' => 'content'] + $cc);
     }
     $crit = B('criteria'); $site = B('site');
     if (is_array($crit) || is_array($site)) {
-      if ($user['role'] !== 'admin') deny('Only admins can change settings.');
+      if (!($user['role'] === 'admin' || ($user['role'] === 'hr' && can_perm($user, 'settings')))) deny('You do not have access to settings.');
       if (is_array($crit)) store::put('settings', 'criteria', ['id' => 'criteria', 'progress' => clamp(num($crit['progress'] ?? 0)), 'score' => clamp(num($crit['score'] ?? 0)), 'attendance' => clamp(num($crit['attendance'] ?? 0))]);
       if (is_array($site)) store::put('settings', 'site', ['id' => 'site', 'fee' => max(0, (int)round((float)num($site['fee'] ?? 0))), 'email' => strt($site['email'] ?? '', 200), 'phone' => strt($site['phone'] ?? '', 60),
         'address' => strt($site['address'] ?? '', 400), 'applicationsOpen' => !empty($site['applicationsOpen']), 'mrp' => array_key_exists('mrp', $site) ? max(0, (int)round((float)num($site['mrp']))) : ((store::get('settings', 'site') ?: [])['mrp'] ?? null)]);
@@ -278,7 +278,7 @@ route('POST', '/upload', function () use ($user) {
   $kind = (string)($_GET['kind'] ?? '');
   if (!isset(EXT[$kind])) fail('Bad upload kind.');
   if (!$user && $kind !== 'resume') fail('Please log in.', 401);
-  if ($user && (($kind === 'material' && $user['role'] === 'student') || ($kind === 'submission' && $user['role'] !== 'student') || ($kind === 'document' && $user['role'] !== 'student') || ($kind === 'video' && !in_array($user['role'], ['admin', 'trainer'], true)))) fail('Not allowed.', 403);
+  if ($user && (($kind === 'material' && $user['role'] === 'student') || ($kind === 'submission' && $user['role'] !== 'student') || ($kind === 'document' && $user['role'] !== 'student') || ($kind === 'video' && !(in_array($user['role'], ['admin', 'trainer'], true) || ($user['role'] === 'hr' && can_perm($user, 'programs')))))) fail('Not allowed.', 403);
   if ($kind === 'video') {
     @set_time_limit(0); @ignore_user_abort(false);
     $nm = preg_replace('/[^\w.\- ()]/u', '_', basename(str($_GET['name'] ?? '', 200)));
@@ -313,7 +313,8 @@ route('GET', '/files/([^/]+)', function ($fid) use ($user) {
   $f = preg_match('/^[a-f0-9]{24}$/', $fid) ? q('SELECT * FROM files WHERE id=?', [$fid])->fetch() : null;
   $file = $f ? upload_dir() . '/' . $f['id'] : '';
   if (!$f || !is_file($file)) fail('Not found.', 404);
-  $ok = $user['role'] === 'admin' || $f['kind'] === 'material' || $f['kind'] === 'video' || $f['owner'] === $user['email'] || ($user['role'] === 'trainer' && $f['kind'] !== 'material' && $f['kind'] !== 'video' && $f['kind'] !== 'document');
+  $hrOk = $user['role'] === 'hr' && (in_array($f['kind'], ['document', 'resume'], true) ? can_perm($user, 'students') : ($f['kind'] === 'submission' ? can_perm($user, 'assessments') : true));
+  $ok = $user['role'] === 'admin' || $hrOk || $f['kind'] === 'material' || $f['kind'] === 'video' || $f['owner'] === $user['email'] || ($user['role'] === 'trainer' && $f['kind'] !== 'material' && $f['kind'] !== 'video' && $f['kind'] !== 'document');
   if (!$ok) fail('Not allowed.', 403);
   $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
   $inline = (($_GET['dl'] ?? '') !== '1') && isset(MIMES[$ext]);
@@ -338,14 +339,17 @@ function prog_list($v): array { return array_values(array_filter(arr($v), fn($id
 function next_student_id(): string { $m = 1000; foreach (store::all('students') as $s) $m = max($m, (int)substr((string)$s['id'], 1)); return 'S' . ($m + 1); }
 
 if (strncmp($path, '/admin/', 7) === 0) {
-  require_role($user, 'admin');
+  if (!$user) fail('Please log in.', 401);
+  $need = preg_match('~^/admin/(students|applications)~', $path) ? 'students' : (preg_match('~^/admin/certs~', $path) ? 'certificates' : null);
+  if ($need === null) require_role($user, 'admin');
+  elseif (!($user['role'] === 'admin' || ($user['role'] === 'hr' && can_perm($user, $need)))) fail('You do not have access to this.', 403);
 
   route('POST', '/admin/users', function () {
     $email = strtolower(strt(B('email'), 200)); $role = B('role');
-    if (!in_array($role, ['trainer', 'admin'], true)) deny('Role must be trainer or admin.');
+    if (!in_array($role, ['trainer', 'admin', 'hr'], true)) deny('Role must be Admin, HR or Teacher.');
     if (strt(B('name'), 120) === '' || !emailOk($email)) deny('Name and a valid email are required.');
     if (users::byEmail($email)) deny('That email is already registered.');
-    users::create($email, strt(B('name'), 120), $role, $role === 'trainer' ? prog_list(B('programs')) : [], need_pw(B('password')));
+    users::create($email, strt(B('name'), 120), $role, $role === 'trainer' ? prog_list(B('programs')) : [], need_pw(B('password')), clean_perms($role, B('perms')));
     out(['ok' => true]);
   });
   route('PUT', '/admin/users/(\d+)', function ($id) use ($user) {
@@ -355,11 +359,12 @@ if (strncmp($path, '/admin/', 7) === 0) {
     if (B('name')) $f['name'] = strt(B('name'), 120);
     $role = B('role');
     if ($role && $role !== $u['role']) {
-      if (!in_array($role, ['trainer', 'admin'], true)) deny('Invalid role.');
+      if (!in_array($role, ['trainer', 'admin', 'hr'], true)) deny('Invalid role.');
       if ($u['role'] === 'admin' && users::countRole('admin') < 2) deny('There must be at least one admin.');
       if ($u['id'] === $user['id']) deny('You cannot change your own role.');
-      $f['role'] = $role;
-    }
+      $f['role'] = $role; $f['perms'] = clean_perms($role, B('perms'));
+    } elseif (B('perms') !== null) $f['perms'] = clean_perms($u['role'], B('perms'));
+    if (!empty($f['role']) && $f['role'] !== 'trainer' && B('programs') === null) $f['programs'] = [];
     if (is_array(B('programs'))) $f['programs'] = prog_list(B('programs'));
     if (B('password')) $f['pass'] = need_pw(B('password'));
     users::update($u['id'], $f);

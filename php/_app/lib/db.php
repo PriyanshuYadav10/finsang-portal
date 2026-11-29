@@ -24,7 +24,7 @@ function install_schema(PDO $db) {
   $t = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
   $db->exec("CREATE TABLE IF NOT EXISTS users(
     id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL UNIQUE, name VARCHAR(190) NOT NULL,
-    role VARCHAR(10) NOT NULL, programs TEXT NOT NULL, pass VARCHAR(255) NOT NULL, created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) $t");
+    role VARCHAR(10) NOT NULL, programs TEXT NOT NULL, pass VARCHAR(255) NOT NULL, created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, perms TEXT NULL) $t");
   $db->exec("CREATE TABLE IF NOT EXISTS sessions(
     token CHAR(64) PRIMARY KEY, user_id INT NOT NULL, expires BIGINT NOT NULL, KEY(user_id), KEY(expires),
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) $t");
@@ -68,20 +68,20 @@ class store {
 function user_row($r): ?array {
   if (!$r) return null;
   return ['id' => (int)$r['id'], 'email' => $r['email'], 'name' => $r['name'], 'role' => $r['role'],
-    'programs' => jdec($r['programs']) ?: [], 'pass' => $r['pass'], 'created' => $r['created']];
+    'programs' => jdec($r['programs']) ?: [], 'perms' => !empty($r['perms']) ? jdec($r['perms']) : null, 'pass' => $r['pass'], 'created' => $r['created']];
 }
 class users {
   static function byEmail(string $e): ?array { return user_row(q('SELECT * FROM users WHERE email=?', [strtolower(trim($e))])->fetch()); }
   static function byId(int $id): ?array { return user_row(q('SELECT * FROM users WHERE id=?', [$id])->fetch()); }
   static function all(): array { return array_map('user_row', q('SELECT * FROM users ORDER BY id')->fetchAll()); }
-  static function create(string $email, string $name, string $role, array $programs, string $pass): int {
-    q('INSERT INTO users(email,name,role,programs,pass) VALUES(?,?,?,?,?)', [strtolower(trim($email)), $name, $role, jenc(array_values($programs)), $pass]);
+  static function create(string $email, string $name, string $role, array $programs, string $pass, ?array $perms = null): int {
+    q('INSERT INTO users(email,name,role,programs,pass,perms) VALUES(?,?,?,?,?,?)', [strtolower(trim($email)), $name, $role, jenc(array_values($programs)), $pass, $perms === null ? null : jenc(array_values($perms))]);
     return (int)pdo()->lastInsertId();
   }
   static function update(int $id, array $f): void {
     $u = self::byId($id); if (!$u) return;
     $n = array_merge($u, $f);
-    q('UPDATE users SET email=?,name=?,role=?,programs=?,pass=? WHERE id=?', [$n['email'], $n['name'], $n['role'], jenc(array_values($n['programs'] ?? [])), $n['pass'], $id]);
+    q('UPDATE users SET email=?,name=?,role=?,programs=?,pass=?,perms=? WHERE id=?', [$n['email'], $n['name'], $n['role'], jenc(array_values($n['programs'] ?? [])), $n['pass'], isset($n['perms']) && is_array($n['perms']) ? jenc(array_values($n['perms'])) : null, $id]);
   }
   static function remove(int $id): void { q('DELETE FROM users WHERE id=?', [$id]); }
   static function countRole(string $role): int { return (int)q('SELECT COUNT(*) n FROM users WHERE role=?', [$role])->fetch()['n']; }

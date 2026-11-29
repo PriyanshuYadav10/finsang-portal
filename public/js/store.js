@@ -134,7 +134,7 @@ FS.login=async(email,pass)=>{
   catch(e){return{error:e.message,appId:e.data&&e.data.appId,email:e.data&&e.data.email}}
 };
 FS.logout=async()=>{try{await FS.api('POST','/api/logout',{})}catch(e){}FS.me=null};
-FS.homeFor=r=>r==='admin'?'#/admin/overview':r==='trainer'?'#/trainer/overview':'#/student/dashboard';
+FS.homeFor=r=>r==='admin'||r==='hr'?'#/admin/overview':r==='trainer'?'#/trainer/overview':'#/student/dashboard';
 
 /* ---- UI helpers ---- */
 FS.toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3500)};

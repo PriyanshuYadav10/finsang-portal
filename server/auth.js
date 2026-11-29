@@ -51,6 +51,13 @@ const requireRole = (...roles) => (req, res, next) =>
   !req.user ? res.status(401).json({ error: 'Please log in.' })
     : roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'Not allowed.' });
 
+/* admin always; hr only when the admin ticked the named section */
+const requireStaff = (perm) => (req, res, next) => {
+  if (!req.user) return res.status(401).json({ error: 'Please log in.' });
+  const acl = require('./acl');
+  return (req.user.role === 'admin' || (req.user.role === 'hr' && acl.can(req.user, perm))) ? next() : res.status(403).json({ error: 'You do not have access to this.' });
+};
+
 /* tiny in-memory fixed-window limiter, keyed by ip+name */
 const hits = new Map();
 function limit(name, max, windowMs) {
@@ -65,4 +72,4 @@ function limit(name, max, windowMs) {
 setInterval(() => { const n = Date.now(); for (const [k, v] of hits) if (v.reset < n) hits.delete(k); }, 60000).unref();
 setInterval(() => { q('DELETE FROM sessions WHERE expires<?').run(Date.now()); q('DELETE FROM resets WHERE expires<?').run(Date.now()); }, 3600000).unref();
 
-module.exports = { hashPassword, verifyPassword, createSession, destroySession, loadUser, requireUser, requireRole, limit, sha };
+module.exports = { requireStaff, hashPassword, verifyPassword, createSession, destroySession, loadUser, requireUser, requireRole, limit, sha };

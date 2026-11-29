@@ -6,7 +6,7 @@ const $app=()=>document.getElementById('app');
 const PUB=[['#/','Home'],['#/programs','Programs'],['#/about','About'],['#/partners','Partners'],['#/contact','Contact'],['#/faq','FAQ']];
 FS.NAV={
  student:[['dashboard','🏠','Dashboard'],['profile','👤','My Profile'],['programs','🎓','My Programs'],['materials','📚','Learning Materials'],['videos','▶️','Video Learning'],['assessments','📝','Papers & Assessments'],['assignments','📤','Assignments'],['announcements','🔔','Announcements'],['certificates','🏅','Certificates'],['placement','💼','Placement']],
- admin:[['overview','📊','Overview'],['students','👥','Students & Applications'],['programs','🎓','Programs'],['content','🗂️','Learning Content'],['assessments','📝','Assessments'],['certificates','🏅','Certificates'],['placement','💼','Placement'],['announcements','📣','Announcements'],['staff','🏫','Trainers & Staff'],['inbox','✉️','Messages'],['website','🌐','Website Content'],['reports','📈','Reports & Analytics'],['settings','⚙️','Settings']],
+ admin:[['overview','📊','Overview'],['students','👥','Students & Applications'],['programs','🎓','Programs'],['content','🗂️','Learning Content'],['assessments','📝','Assessments'],['certificates','🏅','Certificates'],['placement','💼','Placement'],['announcements','📣','Announcements'],['staff','🏫','Staff & Roles'],['inbox','✉️','Messages'],['website','🌐','Website Content'],['reports','📈','Reports & Analytics'],['settings','⚙️','Settings']],
  trainer:[['overview','🏠','Overview'],['students','👥','My Students'],['content','🗂️','Study Materials & Videos'],['assignments','📤','Assignments & Reviews'],['assessments','📝','Assessments'],['attendance','🗓️','Attendance']]
 };
 FS.logo=()=>`<a href="#/" class="logo"><img src="img/logo.png" alt="Finsang"></a>`;
@@ -42,7 +42,13 @@ function footer(){const S=FS.state.site||{},org=String(FS.ORGS.finsang.name).rep
 FS.NAVG={student:[['Learn',['dashboard','profile','programs','materials','videos']],['Practice',['assessments','assignments']],['Stay updated',['announcements','certificates','placement']]],
  admin:[['Overview',['overview']],['People',['students','staff','inbox']],['Learning',['programs','content','assessments']],['Outcomes',['certificates','placement','announcements']],['Website',['website']],['Insights',['reports','settings']]],
  trainer:[['Teach',['overview','students','content']],['Evaluate',['assignments','assessments','attendance']]]};
-FS.ROLE={student:'Student Portal',trainer:'Mentor Panel',admin:'Admin Console'};
+FS.ROLE={student:'Student Portal',trainer:'Teacher Panel',admin:'Admin Console',hr:'HR Console'};
+/* staff access: the panel an account uses, and which pages its role may open */
+FS.panel=r=>r==='hr'?'admin':r;
+FS.PAGEPERM={admin:{students:'students',programs:'programs',content:'programs',assessments:'assessments',certificates:'certificates',placement:'placement',announcements:'announcements',inbox:'inbox',reports:'reports',settings:'settings',website:'website'},
+ trainer:{students:'students',content:'content',assignments:'assignments',assessments:'assessments',attendance:'attendance'}};
+FS.canPage=(panel,pg)=>{const u=FS.user();if(!u||panel==='student'||u.role==='admin'||pg==='overview')return true;
+ if(pg==='staff')return false;const k=(FS.PAGEPERM[panel]||{})[pg];const p=u.perms||[];return !!k&&(p.includes('*')||p.includes(k))};
 FS.counts=role=>{const S=FS.state,u=FS.user(),o={};
  if(role==='admin'){o.students=S.applications.filter(a=>['Pending','Under Review'].includes(a.status)).length;o.inbox=S.messages.filter(m=>!m.read).length;o.assessments=S.submissions.filter(s=>s.status==='Submitted').length;o.certificates=S.certReq.length}
  else if(role==='trainer'){o.assignments=S.submissions.filter(s=>s.status==='Submitted'&&(u.programs||[]).includes(s.pid)).length}
@@ -61,17 +67,17 @@ FS.notes=role=>{const S=FS.state,u=FS.user(),n=[];
  return n};
 const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 FS.mountPortal=(role,page,title,html)=>{
-  const u=FS.user(),nav=FS.NAV[role],cnt=FS.counts(role),notes=FS.notes(role),byId=Object.fromEntries(nav.map(n=>[n[0],n]));
+  const u=FS.user(),nav=FS.NAV[role].filter(n=>FS.canPage(role,n[0])),cnt=FS.counts(role),notes=FS.notes(role),byId=Object.fromEntries(nav.map(n=>[n[0],n]));
   let col='';try{col=localStorage.getItem('fs_col')==='1'?' col':''}catch(e){}
   const link=id=>{const n=byId[id];if(!n)return'';return `<a href="#/${role}/${n[0]}" class="${page===n[0]?'on':''}" onclick="A.sb(0)" title="${n[2]}"><span>${n[1]}</span><em>${n[2]}</em>${cnt[id]?`<b class="nb">${cnt[id]}</b>`:''}</a>`};
   const unreadN=notes.length;
   $app().innerHTML=`<div id="sprog"></div><div class="portal${col}" id="portal"><aside class="sb" id="sb"><a href="#/" class="logo"><img src="img/logo.png" alt="Finsang"></a>
-  <span class="role-pill">${FS.ROLE[role]}</span>
-  <nav>${FS.NAVG[role].map(g=>`<div class="sg">${g[0]}</div>${g[1].map(link).join('')}`).join('')}</nav>
+  <span class="role-pill">${FS.ROLE[u.role]||FS.ROLE[role]}</span>
+  <nav>${FS.NAVG[role].map(g=>{const l=g[1].map(link).join('');return l?`<div class="sg">${g[0]}</div>${l}`:''}).join('')}</nav>
   <div class="sbf"><a href="#/"><span>🌐</span><em>Public website</em></a><button class="colbtn" onclick="A.col()" title="Collapse sidebar"><span>‹</span><em>Collapse</em></button>
   <div class="uc"><div class="av">${E(initials(u.name))}</div><div><b>${E(u.name)}</b><small>${E(u.email)}</small></div></div></div></aside>
   <div class="pmain"><div class="ptop"><button class="msb" onclick="A.sb()" aria-label="Menu">☰</button>
-   <div class="ttl"><div class="crumb2">${FS.ROLE[role]} <i>/</i> ${E(title)}</div><h2>${E(title)}</h2></div>
+   <div class="ttl"><div class="crumb2">${FS.ROLE[u.role]||FS.ROLE[role]} <i>/</i> ${E(title)}</div><h2>${E(title)}</h2></div>
    <div class="sp">${role==='student'?`<select class="sw" onchange="A.switchProg(this.value)" title="Open a track">${FS.programs().map(p=>`<option value="${p.id}" ${FS.studentRec(u.email)&&FS.studentRec(u.email).program===p.id?'selected':''}>${FS.esc(p.name)}</option>`).join('')}</select>`:''}
    <button class="tb-search" onclick="A.pal()"><span>🔍</span><em>Search</em><kbd>⌘K</kbd></button>
    <div class="tb-wrap"><button class="tb-btn" onclick="A.drop('np',event)" aria-label="Notifications">🔔${unreadN?`<b class="bdg">${unreadN}</b>`:''}</button>
@@ -91,8 +97,8 @@ A.drop=(id,e)=>{e.stopPropagation();document.querySelectorAll('.drop.show').forE
 document.addEventListener('click',e=>{if(!e.target.closest('.drop'))document.querySelectorAll('.drop.show').forEach(d=>d.classList.remove('show'));
  document.querySelectorAll('body>.amm.ported').forEach(m=>{if(!m.contains(e.target)||e.target.closest('button'))setTimeout(()=>m.remove(),0)})});
 /* command palette */
-FS.palItems=()=>{const u=FS.user(),role=u&&u.role;if(!role||!FS.NAV[role])return[];const S=FS.state,o=[];
- FS.NAV[role].forEach(n=>o.push([n[1],n[2],'Go to page','#/'+role+'/'+n[0]]));
+FS.palItems=()=>{const u=FS.user(),role=u&&FS.panel(u.role);if(!role||!FS.NAV[role])return[];const S=FS.state,o=[];
+ FS.NAV[role].filter(n=>FS.canPage(role,n[0])).forEach(n=>o.push([n[1],n[2],'Go to page','#/'+role+'/'+n[0]]));
  if(role==='admin'){S.students.forEach(s=>o.push(['👤',s.name,'Student · '+s.email,'#/admin/students']));S.applications.forEach(a=>o.push(['📥',a.name,'Application · '+a.id,'#/admin/students']));S.programs.forEach(p=>o.push([p.icon,p.name,'Program','#/admin/programs']))}
  if(role==='trainer')FS.myStudents().forEach(s=>o.push(['👤',s.name,'Student · '+s.email,'#/trainer/students']));
  if(role==='student'){const me=FS.studentRec(u.email);if(me)FS.videos(me.program).forEach(v=>o.push(['▶️',v.title,'Video lesson','#/student/videos?v='+v.id]));FS.programs().forEach(p=>o.push([p.icon,p.name,'Program','#/student/programs']))}
@@ -118,7 +124,7 @@ FS.polishPub=()=>{if(FS.chatAuto&&document.querySelector('.fab'))FS.chatAuto();
  document.querySelectorAll('.view .sec>.wrap,.view .ph>.wrap').forEach(w=>{w.classList.add('rv');if(FS.quiet)w.classList.add('in')});
  document.querySelectorAll('.view .grid').forEach(g=>{g.classList.add('stg')});if(FS.reveal)FS.reveal()};
 
-FS.guard=role=>{const u=FS.user();if(!u){FS.ui.after=null;FS.go('#/login?next='+encodeURIComponent(location.pathname.split('/').pop()+location.search));return false}if(u.role!==role){FS.go(FS.homeFor(u.role));return false}return true};
+FS.guard=role=>{const u=FS.user();if(!u){FS.ui.after=null;FS.go('#/login?next='+encodeURIComponent(location.pathname.split('/').pop()+location.search));return false}if(FS.panel(u.role)!==role){FS.go(FS.homeFor(u.role));return false}return true};
 
 /* ---- Multi-page URL scheme ----
    Code builds links as '#/path?query'; FS.toUrl turns them into real files:

@@ -3,6 +3,7 @@ FS.myProgs=()=>(FS.user().programs||[]).filter(id=>FS.program(id));
 FS.myStudents=()=>FS.state.students.filter(s=>FS.myProgs().includes(s.program));
 FS.route('/trainer/(\\w+)',([pg])=>{
  if(!FS.guard('trainer'))return;
+ if(!FS.canPage('trainer',pg)){FS.toast('You do not have access to that section');FS.go('#/trainer/overview');return}
  const pages={overview:tOver,students:tStudents,content:tContent,assignments:tAssign,assessments:tAssess,attendance:tAttend};
  const t={overview:'Trainer Overview',students:'My Students',content:'Study Materials & Video Lessons',assignments:'Assignments & Reviews',assessments:'Assessments',attendance:'Attendance Tracking'};
  if(!pages[pg]){FS.go('#/trainer/overview');return}

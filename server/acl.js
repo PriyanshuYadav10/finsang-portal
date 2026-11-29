@@ -7,6 +7,23 @@ const DOC_TYPES = ['ID proof', 'Photograph', '10th marksheet', '12th marksheet',
 const COLLS = ['programs', 'students', 'applications', 'submissions', 'results', 'certs', 'jobApps', 'interviews',
   'attendanceLog', 'jobs', 'announcements', 'employers', 'messages', 'documents'];
 
+/* ---------- staff roles and per-user access ----------
+   admin: everything. hr: the admin console, limited to the sections the admin ticked. trainer (shown as Teacher): the mentor
+   panel, limited to the ticked sections and assigned programs. student: own data only. */
+const SECTIONS = {
+  hr: ['students', 'programs', 'assessments', 'certificates', 'placement', 'announcements', 'inbox', 'website', 'reports', 'settings'],
+  trainer: ['students', 'content', 'assignments', 'assessments', 'attendance']
+};
+const DEFAULT_PERMS = { hr: ['students', 'placement', 'announcements', 'inbox', 'reports'], trainer: SECTIONS.trainer.slice() };
+const ROLES = ['admin', 'hr', 'trainer', 'student'];
+const cleanPerms = (role, v) => (SECTIONS[role] && Array.isArray(v) ? SECTIONS[role].filter((k) => v.includes(k)) : null);
+const effPerms = (u) => (!u ? [] : u.role === 'admin' ? ['*'] : (SECTIONS[u.role] ? (Array.isArray(u.perms) ? cleanPerms(u.role, u.perms) : DEFAULT_PERMS[u.role]) : []));
+const can = (u, k) => { const p = effPerms(u); return p.includes('*') || p.includes(k); };
+/* which console section controls each collection (hr) */
+const COLL_PERM = { students: 'students', applications: 'students', documents: 'students', attendanceLog: 'students', submissions: 'assessments', results: 'assessments',
+  certs: 'certificates', jobs: 'placement', jobApps: 'placement', interviews: 'placement', employers: 'placement', announcements: 'announcements', messages: 'inbox', programs: 'programs' };
+const hrCan = (u, coll, write) => can(u, COLL_PERM[coll]) || (!write && (can(u, 'reports') || ['programs', 'jobs', 'announcements'].includes(coll)));
+
 class Deny extends Error {}
 const deny = (m) => { throw new Deny(m); };
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -21,10 +38,13 @@ const studentOf = (email) => store.all('students').find((s) => s.email === email
 function canRead(user, coll, d) {
   if (!user) return coll === 'programs' && d.published !== false;
   if (user.role === 'admin') return true;
+  if (user.role === 'hr') return hrCan(user, coll, false);
   if (user.role === 'trainer') {
     if (['programs', 'jobs', 'announcements'].includes(coll)) return true;
-    if (coll === 'students') return inProg(user, d.program);
-    if (['submissions', 'results', 'attendanceLog'].includes(coll)) return inProg(user, d.pid);
+    if (coll === 'students') return inProg(user, d.program) && (can(user, 'students') || can(user, 'attendance') || can(user, 'assignments') || can(user, 'assessments'));
+    if (coll === 'submissions') return inProg(user, d.pid) && (can(user, 'assignments') || can(user, 'assessments'));
+    if (coll === 'results') return inProg(user, d.pid) && can(user, 'assessments');
+    if (coll === 'attendanceLog') return inProg(user, d.pid) && can(user, 'attendance');
     return false;
   }
   // student
@@ -187,10 +207,16 @@ const pick = (o, ks) => Object.fromEntries(ks.filter((k) => k in o).map((k) => [
 function validateWrite(user, coll, nd, od) {
   if (!user) deny('Not logged in.');
   if (!COLLS.includes(coll)) deny('Unknown collection.');
-  const w = WRITERS[user.role] && WRITERS[user.role][coll];
+  const hr = user.role === 'hr';
+  const w = WRITERS[hr ? 'admin' : user.role] && WRITERS[hr ? 'admin' : user.role][coll];
   if (!w) deny('You are not allowed to change ' + coll + '.');
+  if (hr && !hrCan(user, coll, true)) deny('You do not have access to change ' + coll + '.');
+  if (user.role === 'trainer') {
+    const need = { programs: ['content', 'assignments', 'assessments'], submissions: ['assignments', 'assessments'], students: ['attendance'], attendanceLog: ['attendance'] }[coll];
+    if (need && !need.some((k) => can(user, k))) deny('You do not have access to this section.');
+  }
   if (!nd || typeof nd !== 'object' || !nd.id) deny('Invalid record.');
-  if (od && !(user.role === 'admin' || canRead(user, coll, od))) deny('Not allowed.');
+  if (od && !(user.role === 'admin' || hr || canRead(user, coll, od))) deny('Not allowed.');
   return w(clone(nd), od, user);
 }
 
@@ -201,7 +227,7 @@ function validateDelete(user, coll, od) {
     if (od.status === 'Verified') deny('Verified documents cannot be deleted.');
     return;
   }
-  if (user.role !== 'admin') deny('Only admins can delete records.');
+  if (user.role === 'hr' ? !hrCan(user, coll, true) : user.role !== 'admin') deny('Only admins can delete records.');
   if (coll === 'programs') {
     if (store.all('students').some((s) => s.program === od.id)) deny('Cannot delete a program that has enrolled students. Move them first or unpublish it.');
   }
@@ -242,4 +268,4 @@ function cleanSiteContent(c) {
   if (c.footer) o.footer = { about: t(c.footer.about, 320) };
   return o;
 }
-module.exports = { DOC_TYPES, cleanSiteContent, COLLS, Deny, canRead, outbound, validateWrite, validateDelete, clamp };
+module.exports = { SECTIONS, DEFAULT_PERMS, ROLES, cleanPerms, effPerms, can, hrCan, DOC_TYPES, cleanSiteContent, COLLS, Deny, canRead, outbound, validateWrite, validateDelete, clamp };

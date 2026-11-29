@@ -30,7 +30,7 @@ A.login=async ev=>{ev.preventDefault();const f=ev.target,btn=f.querySelector('.a
  const r=await FS.login(f.email.value,f.pass.value);btn.disabled=false;
  if(r.error){document.getElementById('lerr').innerHTML=`<div class="alert e">${E(r.error)}${r.appId?` <a href="#/track?id=${E(r.appId)}&email=${encodeURIComponent(r.email)}">Track status</a>`:''}</div>`;return false}
  const next=new URLSearchParams(location.search).get('next');
- const ok=next&&/^(student|admin|trainer)-\w+\.html(\?.*)?$/.test(next)&&next.startsWith(r.user.role+'-');
+ const ok=next&&/^(student|admin|trainer)-\w+\.html(\?.*)?$/.test(next)&&next.startsWith(FS.panel(r.user.role)+'-');
  location.href=ok?next:FS.toUrl(FS.homeFor(r.user.role));return false};
 
 FS.route('/register',(_,q)=>{

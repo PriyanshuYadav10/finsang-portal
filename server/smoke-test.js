@@ -94,6 +94,26 @@ const start = async () => {
     ok(pub.about.cards.length === 1 && pub.evil === undefined, 'unknown keys dropped');
     ok((await call('admin', 'POST', '/api/sync', { content: {} })).s === 200 && Object.keys((await call('anon', 'GET', '/api/bootstrap')).d.state.content).join() === 'id', 'resetting content removes all overrides');
 
+    // ---- HR / Teacher roles with per-user access
+    ok((await call('smoke', 'POST', '/api/admin/users', { name: 'X', email: 'x@test.dev', role: 'hr', password: 'hr-password-1' })).s === 403, 'student cannot create users');
+    ok((await call('admin', 'POST', '/api/admin/users', { name: 'Hira', email: 'hr@test.dev', role: 'hr', password: 'hr-password-1', perms: ['placement', 'inbox', 'bogus'] })).s === 200, 'admin creates an HR user with chosen access');
+    ok((await call('hr', 'POST', '/api/login', { email: 'hr@test.dev', password: 'hr-password-1' })).d.me.role === 'hr', 'HR logs in');
+    const hb = (await call('hr', 'GET', '/api/bootstrap')).d;
+    ok(JSON.stringify(hb.me.perms) === JSON.stringify(['placement', 'inbox']) && hb.state.students.length === 0 && hb.state.applications.length === 0 && hb.state.users.length === 0, 'HR sees only the sections they were given, no staff list');
+    ok((await call('hr', 'POST', '/api/sync', { changes: { jobs: { upsert: [{ id: 'JHR1', title: 'HR posted job', company: 'Acme', type: 'Job' }] } } })).s === 200, 'HR can write in an allowed section (placement)');
+    ok((await call('hr', 'POST', '/api/sync', { changes: { announcements: { upsert: [{ id: 'NHR1', title: 'No access', body: 'x', type: 'General', date: '2026-01-01', prog: 'all' }] } } })).s === 403, 'HR cannot write in a section without access');
+    ok((await call('hr', 'POST', '/api/sync', { content: { hero: { title: 'Hacked' } } })).s === 403 && (await call('hr', 'POST', '/api/sync', { site: { fee: 1 } })).s === 403, 'HR cannot change website content or settings without access');
+    ok((await call('hr', 'POST', '/api/admin/students', { name: 'N', email: 'n@test.dev', program: 'digital-marketing', password: 'abcdefgh1' })).s === 403, 'HR cannot manage students without access');
+    ok((await call('hr', 'GET', '/api/admin/backup')).s === 403 && (await call('hr', 'POST', '/api/admin/users', { name: 'X', email: 'x@test.dev', role: 'admin', password: 'hr-password-1' })).s === 403, 'HR can never use backup or manage users');
+    const hrU = (await call('admin', 'GET', '/api/bootstrap')).d.state.users.find((u) => u.email === 'hr@test.dev');
+    ok((await call('admin', 'PUT', '/api/admin/users/' + hrU.id, { perms: ['students', 'announcements'] })).s === 200, 'admin changes the HR access');
+    const hb2 = (await call('hr', 'GET', '/api/bootstrap')).d;
+    ok(hb2.state.students.length >= 1 && (await call('hr', 'POST', '/api/sync', { changes: { jobs: { upsert: [{ id: 'JHR2', title: 'Now blocked', company: 'A', type: 'Job' }] } } })).s === 403 && (await call('hr', 'POST', '/api/sync', { changes: { announcements: { upsert: [{ id: 'NHR2', title: 'Allowed now', body: 'x', type: 'General', date: '2026-01-01', prog: 'all' }] } } })).s === 200, 'access changes take effect immediately');
+    ok((await call('admin', 'POST', '/api/admin/users', { name: 'Tia', email: 'tia@test.dev', role: 'trainer', password: 'tia-password-1', programs: ['digital-marketing'], perms: ['students'] })).s === 200 && (await call('tia', 'POST', '/api/login', { email: 'tia@test.dev', password: 'tia-password-1' })).s === 200, 'teacher with limited access logs in');
+    const tiaB = (await call('tia', 'GET', '/api/bootstrap')).d;
+    ok(JSON.stringify(tiaB.me.perms) === JSON.stringify(['students']) && tiaB.state.submissions.length === 0, 'teacher without assignments access gets no submissions');
+    ok((await call('admin', 'PUT', '/api/admin/users/' + hrU.id, { role: 'trainer', programs: ['digital-marketing'] })).s === 200 && (await call('admin', 'GET', '/api/bootstrap')).d.state.users.find((u) => u.id === hrU.id).role === 'trainer', 'admin can switch a user to another role');
+
     // ---- video file upload
     const upVid = async (who, name, body) => { const r = await fetch(base + '/api/upload?kind=video&name=' + encodeURIComponent(name), { method: 'POST', headers: { cookie: jar[who] || '', 'content-type': 'application/octet-stream' }, body }); return { s: r.status, d: await r.json().catch(() => ({})) }; };
     const vbuf = Buffer.alloc(300000, 7);

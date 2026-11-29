@@ -33,7 +33,7 @@ app.use('/api', (req, res, next) => {
 });
 app.use('/api', express.json({ limit: '5mb' }));
 
-const clean = (u) => u && ({ email: u.email, name: u.name, role: u.role, programs: u.programs });
+const clean = (u) => u && ({ email: u.email, name: u.name, role: u.role, programs: u.programs, perms: acl.effPerms(u) });
 const str = (v, max = 300) => String(v == null ? '' : v).trim().slice(0, max);
 const emailOk = (e) => e.length <= 200 && /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,150}\.[A-Za-z]{2,}$/.test(e);
 const uid = (p) => p + crypto.randomBytes(4).toString('hex').toUpperCase();
@@ -56,11 +56,11 @@ function buildState(user) {
     const w = store.get('watched', user.email); if (w) S.watched[user.email] = w.map;
     S.certReq = store.get('certReq', user.email) ? [user.email] : [];
   }
-  if (user && user.role === 'admin') {
-    for (const w of store.all('watched')) S.watched[w.id] = w.map;
-    S.certReq = store.all('certReq').map((c) => c.id);
-    S.users = users.all().filter((u) => u.role !== 'student').map((u) => ({ id: u.id, ...clean(u), created: u.created }));
+  if (user && (user.role === 'admin' || user.role === 'hr')) {
+    if (acl.can(user, 'students') || acl.can(user, 'reports')) for (const w of store.all('watched')) S.watched[w.id] = w.map;
+    if (acl.can(user, 'certificates') || acl.can(user, 'reports')) S.certReq = store.all('certReq').map((c) => c.id);
   }
+  if (user && user.role === 'admin') S.users = users.all().filter((u) => u.role !== 'student').map((u) => ({ id: u.id, ...clean(u), perms: u.perms, created: u.created }));
   if (!user) S.site = { fee: S.site.fee, mrp: S.site.mrp, email: S.site.email, phone: S.site.phone, address: S.site.address, applicationsOpen: S.site.applicationsOpen };
   return S;
 }
@@ -221,14 +221,14 @@ app.post('/api/sync', A.requireUser, wrap((req, res) => {
     if (b.watched && u.role === 'student') store.put('watched', u.email, { id: u.email, map: b.watched });
     if (b.certReq) {
       if (u.role === 'student' && b.certReq.add) { if (!studentRec(u.email)) throw new acl.Deny('No enrollment.'); store.put('certReq', u.email, { id: u.email }); }
-      if (u.role === 'admin') for (const e of (b.certReq.remove || [])) store.del('certReq', e);
+      if (u.role === 'admin' || (u.role === 'hr' && acl.can(u, 'certificates'))) for (const e of (b.certReq.remove || [])) store.del('certReq', e);
     }
     if (b.content !== undefined) {
-      if (u.role !== 'admin') throw new acl.Deny('Only admins can change website content.');
+      if (!(u.role === 'admin' || (u.role === 'hr' && acl.can(u, 'website')))) throw new acl.Deny('You do not have access to website content.');
       store.put('settings', 'content', { id: 'content', ...acl.cleanSiteContent(b.content) });
     }
     if (b.criteria || b.site) {
-      if (u.role !== 'admin') throw new acl.Deny('Only admins can change settings.');
+      if (!(u.role === 'admin' || (u.role === 'hr' && acl.can(u, 'settings')))) throw new acl.Deny('You do not have access to settings.');
       if (b.criteria) store.put('settings', 'criteria', { id: 'criteria', progress: acl.clamp(+b.criteria.progress || 0), score: acl.clamp(+b.criteria.score || 0), attendance: acl.clamp(+b.criteria.attendance || 0) });
       if (b.site) {
         const s = b.site, fee = Math.max(0, Math.round(+s.fee || 0));
@@ -278,7 +278,7 @@ app.post('/api/upload', (req, res, next) => {
   const anon = !req.user;
   if (!EXT[kind]) return res.status(400).json({ error: 'Bad upload kind.' });
   if (anon && kind !== 'resume') return res.status(401).json({ error: 'Please log in.' });
-  if (!anon && ((kind === 'material' && req.user.role === 'student') || (kind === 'submission' && req.user.role !== 'student') || (kind === 'document' && req.user.role !== 'student') || (kind === 'video' && !['admin', 'trainer'].includes(req.user.role)))) return res.status(403).json({ error: 'Not allowed.' });
+  if (!anon && ((kind === 'material' && req.user.role === 'student') || (kind === 'submission' && req.user.role !== 'student') || (kind === 'document' && req.user.role !== 'student') || (kind === 'video' && !(['admin', 'trainer'].includes(req.user.role) || (req.user.role === 'hr' && acl.can(req.user, 'programs')))))) return res.status(403).json({ error: 'Not allowed.' });
   if (kind === 'video') return streamVideo(req, res);
   (anon ? A.limit('upl', 10, 3600000) : (_q, _s, n) => n())(req, res, () =>
     express.raw({ type: () => true, limit: kind === 'resume' ? '5mb' : kind === 'document' ? '10mb' : '25mb' })(req, res, next));
@@ -296,7 +296,8 @@ app.get('/api/files/:id', A.requireUser, wrap((req, res) => {
   const f = q('SELECT * FROM files WHERE id=?').get(String(req.params.id));
   if (!f || !/^[a-f0-9]{24}$/.test(f.id)) return res.status(404).json({ error: 'Not found.' });
   const u = req.user;
-  const ok = u.role === 'admin' || (f.kind === 'material') || (f.kind === 'video') || f.owner === u.email || (u.role === 'trainer' && f.kind !== 'material' && f.kind !== 'video' && f.kind !== 'document');
+  const hrOk = u.role === 'hr' && ((f.kind === 'document' || f.kind === 'resume') ? acl.can(u, 'students') : f.kind === 'submission' ? acl.can(u, 'assessments') : true);
+  const ok = u.role === 'admin' || hrOk || (f.kind === 'material') || (f.kind === 'video') || f.owner === u.email || (u.role === 'trainer' && f.kind !== 'material' && f.kind !== 'video' && f.kind !== 'document');
   if (!ok) return res.status(403).json({ error: 'Not allowed.' });
   const ext = f.name.split('.').pop().toLowerCase();
   const inline = req.query.dl !== '1' && MIME[ext];
@@ -308,16 +309,21 @@ app.get('/api/files/:id', A.requireUser, wrap((req, res) => {
 
 /* ---------------- admin actions ---------------- */
 const admin = express.Router();
-admin.use(A.requireRole('admin'));
+admin.use('/users', A.requireRole('admin'));
+admin.use('/storage', A.requireRole('admin'));
+admin.use('/backup', A.requireRole('admin'));
+admin.use('/students', A.requireStaff('students'));
+admin.use('/applications', A.requireStaff('students'));
+admin.use('/certs', A.requireStaff('certificates'));
 const needPw = (p) => { if (String(p || '').length < 8) throw new acl.Deny('Password must be at least 8 characters.'); return A.hashPassword(p); };
 const progList = (v) => (Array.isArray(v) ? v : []).filter((id) => store.get('programs', id));
 
 admin.post('/users', wrap((req, res) => {
   const b = req.body, email = str(b.email, 200).toLowerCase();
-  if (!['trainer', 'admin'].includes(b.role)) throw new acl.Deny('Role must be trainer or admin.');
+  if (!['trainer', 'admin', 'hr'].includes(b.role)) throw new acl.Deny('Role must be Admin, HR or Teacher.');
   if (!str(b.name) || !emailOk(email)) throw new acl.Deny('Name and a valid email are required.');
   if (users.byEmail(email)) throw new acl.Deny('That email is already registered.');
-  users.create({ email, name: str(b.name, 120), role: b.role, programs: b.role === 'trainer' ? progList(b.programs) : [], pass: needPw(b.password) });
+  users.create({ email, name: str(b.name, 120), role: b.role, programs: b.role === 'trainer' ? progList(b.programs) : [], perms: acl.cleanPerms(b.role, b.perms), pass: needPw(b.password) });
   res.json({ ok: true });
 }));
 admin.put('/users/:id', wrap((req, res) => {
@@ -326,11 +332,12 @@ admin.put('/users/:id', wrap((req, res) => {
   const f = {};
   if (b.name) f.name = str(b.name, 120);
   if (b.role && b.role !== u.role) {
-    if (!['trainer', 'admin'].includes(b.role)) throw new acl.Deny('Invalid role.');
+    if (!['trainer', 'admin', 'hr'].includes(b.role)) throw new acl.Deny('Invalid role.');
     if (u.role === 'admin' && users.countRole('admin') < 2) throw new acl.Deny('There must be at least one admin.');
     if (u.id === req.user.id) throw new acl.Deny('You cannot change your own role.');
-    f.role = b.role;
-  }
+    f.role = b.role; f.perms = acl.cleanPerms(b.role, b.perms);
+  } else if (b.perms !== undefined) f.perms = acl.cleanPerms(u.role, b.perms);
+  if (f.role && f.role !== 'trainer' && b.programs === undefined) f.programs = [];
   if (Array.isArray(b.programs)) f.programs = progList(b.programs);
   if (b.password) f.pass = needPw(b.password);
   users.update(u.id, f);

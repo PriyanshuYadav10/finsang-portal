@@ -1204,3 +1204,10 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 /* floating buttons sit a little lower */
 .fab{bottom:6px}
 @media(max-width:700px){.fab{bottom:4px}}
+
+/* roles & access */
+.rcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.rc{background:#fff;border:1px solid var(--line);border-top:3px solid var(--gold);padding:14px 16px}.rc b{display:block;font-size:1rem}.rc em{display:block;font-style:normal;font-size:.76rem;font-weight:700;color:var(--gold-dark);text-transform:uppercase;letter-spacing:.08em;margin:2px 0 6px}.rc p{font-size:.82rem;color:var(--mut);line-height:1.5}
+.sacc-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.sacc-h b{margin-right:auto;font-size:.9rem}
+.sacc-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sacc-g label{display:flex;gap:8px;align-items:center;font-weight:500;font-size:.88rem;border:1px solid var(--line);padding:9px 10px;cursor:pointer;margin:0}.sacc-g input{width:auto;min-height:0;margin:0}
+@media(max-width:900px){.rcs{grid-template-columns:1fr 1fr}}@media(max-width:560px){.rcs,.sacc-g{grid-template-columns:1fr}}

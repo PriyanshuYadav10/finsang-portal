@@ -11,13 +11,33 @@ function in_prog(array $u, $pid): bool { return in_array($pid, arr($u['programs'
 function student_of(string $email): ?array { foreach (store::all('students') as $s) if (($s['email'] ?? null) === $email) return $s; return null; }
 function get_s(array $d, string $k) { return $d[$k] ?? null; }
 
+/* staff roles and per-user access: admin = everything; hr = admin console limited to ticked sections; trainer = mentor panel limited to ticked sections */
+const SECTIONS = ['hr' => ['students', 'programs', 'assessments', 'certificates', 'placement', 'announcements', 'inbox', 'website', 'reports', 'settings'], 'trainer' => ['students', 'content', 'assignments', 'assessments', 'attendance']];
+const DEFAULT_PERMS = ['hr' => ['students', 'placement', 'announcements', 'inbox', 'reports'], 'trainer' => ['students', 'content', 'assignments', 'assessments', 'attendance']];
+const COLL_PERM = ['students' => 'students', 'applications' => 'students', 'documents' => 'students', 'attendanceLog' => 'students', 'submissions' => 'assessments', 'results' => 'assessments',
+  'certs' => 'certificates', 'jobs' => 'placement', 'jobApps' => 'placement', 'interviews' => 'placement', 'employers' => 'placement', 'announcements' => 'announcements', 'messages' => 'inbox', 'programs' => 'programs'];
+function clean_perms(string $role, $v): ?array { return (isset(SECTIONS[$role]) && is_array($v)) ? array_values(array_filter(SECTIONS[$role], fn($k) => in_array($k, $v, true))) : null; }
+function eff_perms(?array $u): array {
+  if (!$u) return [];
+  if ($u['role'] === 'admin') return ['*'];
+  if (!isset(SECTIONS[$u['role']])) return [];
+  return is_array($u['perms'] ?? null) ? (clean_perms($u['role'], $u['perms']) ?? []) : DEFAULT_PERMS[$u['role']];
+}
+function can_perm(?array $u, string $k): bool { $p = eff_perms($u); return in_array('*', $p, true) || in_array($k, $p, true); }
+function hr_can(array $u, string $coll, bool $write): bool {
+  return can_perm($u, COLL_PERM[$coll] ?? '-') || (!$write && (can_perm($u, 'reports') || in_array($coll, ['programs', 'jobs', 'announcements'], true)));
+}
+
 function can_read(?array $user, string $coll, array $d): bool {
   if (!$user) return $coll === 'programs' && ($d['published'] ?? true) !== false;
   if ($user['role'] === 'admin') return true;
+  if ($user['role'] === 'hr') return hr_can($user, $coll, false);
   if ($user['role'] === 'trainer') {
     if (in_array($coll, ['programs', 'jobs', 'announcements'], true)) return true;
-    if ($coll === 'students') return in_prog($user, $d['program'] ?? null);
-    if (in_array($coll, ['submissions', 'results', 'attendanceLog'], true)) return in_prog($user, $d['pid'] ?? null);
+    if ($coll === 'students') return in_prog($user, $d['program'] ?? null) && (can_perm($user, 'students') || can_perm($user, 'attendance') || can_perm($user, 'assignments') || can_perm($user, 'assessments'));
+    if ($coll === 'submissions') return in_prog($user, $d['pid'] ?? null) && (can_perm($user, 'assignments') || can_perm($user, 'assessments'));
+    if ($coll === 'results') return in_prog($user, $d['pid'] ?? null) && can_perm($user, 'assessments');
+    if ($coll === 'attendanceLog') return in_prog($user, $d['pid'] ?? null) && can_perm($user, 'attendance');
     return false;
   }
   if ($coll === 'programs') return ($d['published'] ?? true) !== false;
@@ -221,10 +241,16 @@ function writer(string $role, string $coll): ?callable {
 function validate_write(?array $user, string $coll, $nd, ?array $od): array {
   if (!$user) deny('Not logged in.');
   if (!in_array($coll, COLLS, true)) deny('Unknown collection.');
-  $w = writer($user['role'], $coll);
+  $hr = $user['role'] === 'hr';
+  $w = writer($hr ? 'admin' : $user['role'], $coll);
   if (!$w) deny('You are not allowed to change ' . $coll . '.');
+  if ($hr && !hr_can($user, $coll, true)) deny('You do not have access to change ' . $coll . '.');
+  if ($user['role'] === 'trainer') {
+    $need = ['programs' => ['content', 'assignments', 'assessments'], 'submissions' => ['assignments', 'assessments'], 'students' => ['attendance'], 'attendanceLog' => ['attendance']][$coll] ?? null;
+    if ($need) { $okp = false; foreach ($need as $k) if (can_perm($user, $k)) $okp = true; if (!$okp) deny('You do not have access to this section.'); }
+  }
   if (!is_array($nd) || empty($nd['id']) || !is_scalar($nd['id'])) deny('Invalid record.');
-  if ($od && !($user['role'] === 'admin' || can_read($user, $coll, $od))) deny('Not allowed.');
+  if ($od && !($user['role'] === 'admin' || $hr || can_read($user, $coll, $od))) deny('Not allowed.');
   return $w($nd, $od, $user);
 }
 
@@ -235,7 +261,7 @@ function validate_delete(array $user, string $coll, ?array $od): void {
     if (($od['status'] ?? null) === 'Verified') deny('Verified documents cannot be deleted.');
     return;
   }
-  if ($user['role'] !== 'admin') deny('Only admins can delete records.');
+  if ($user['role'] === 'hr' ? !hr_can($user, $coll, true) : $user['role'] !== 'admin') deny('Only admins can delete records.');
   if ($coll === 'programs') foreach (store::all('students') as $s) if (($s['program'] ?? null) === $od['id']) deny('Cannot delete a program that has enrolled students. Move them first or unpublish it.');
   if ($coll === 'students') deny('Delete students from the Students page.');
   if (in_array($coll, ['applications', 'jobs', 'announcements', 'messages', 'employers', 'certs', 'documents', 'jobApps', 'interviews', 'submissions', 'results', 'attendanceLog', 'programs'], true)) return;

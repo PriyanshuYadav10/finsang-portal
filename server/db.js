@@ -14,10 +14,11 @@ CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK(role IN ('student','trainer','admin')),
+  role TEXT NOT NULL CHECK(role IN ('student','trainer','admin','hr')),
   programs TEXT NOT NULL DEFAULT '[]',
   pass TEXT NOT NULL,
-  created TEXT NOT NULL DEFAULT (datetime('now'))
+  created TEXT NOT NULL DEFAULT (datetime('now')),
+  perms TEXT
 );
 CREATE TABLE IF NOT EXISTS sessions(
   token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL
@@ -56,21 +57,35 @@ const store = {
   }
 };
 
-const userRow = (r) => r && ({ id: r.id, email: r.email, name: r.name, role: r.role, programs: JSON.parse(r.programs || '[]'), pass: r.pass, created: r.created });
+/* one-time upgrade of an older users table: allow the 'hr' role and add the per-user access list */
+{
+  const def = (db.prepare("SELECT sql FROM sqlite_master WHERE name='users'").get() || {}).sql || '';
+  if (def && !def.includes("'hr'")) {
+    db.exec('PRAGMA foreign_keys=OFF');
+    db.exec(`BEGIN; CREATE TABLE users_new(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+      role TEXT NOT NULL CHECK(role IN ('student','trainer','admin','hr')), programs TEXT NOT NULL DEFAULT '[]',
+      pass TEXT NOT NULL, created TEXT NOT NULL DEFAULT (datetime('now')), perms TEXT);
+      INSERT INTO users_new(id,email,name,role,programs,pass,created) SELECT id,email,name,role,programs,pass,created FROM users;
+      DROP TABLE users; ALTER TABLE users_new RENAME TO users; COMMIT;`);
+    db.exec('PRAGMA foreign_keys=ON');
+  }
+}
+const userRow = (r) => r && ({ id: r.id, email: r.email, name: r.name, role: r.role, programs: JSON.parse(r.programs || '[]'), perms: r.perms ? JSON.parse(r.perms) : null, pass: r.pass, created: r.created });
 const users = {
   byEmail: (email) => userRow(q('SELECT * FROM users WHERE email=?').get(String(email).trim().toLowerCase())),
   byId: (id) => userRow(q('SELECT * FROM users WHERE id=?').get(id)),
   all: () => q('SELECT * FROM users ORDER BY id').all().map(userRow),
-  create({ email, name, role, programs = [], pass }) {
-    const r = q('INSERT INTO users(email,name,role,programs,pass) VALUES(?,?,?,?,?)')
-      .run(String(email).trim().toLowerCase(), name, role, JSON.stringify(programs), pass);
+  create({ email, name, role, programs = [], pass, perms = null }) {
+    const r = q('INSERT INTO users(email,name,role,programs,pass,perms) VALUES(?,?,?,?,?,?)')
+      .run(String(email).trim().toLowerCase(), name, role, JSON.stringify(programs), pass, perms ? JSON.stringify(perms) : null);
     return Number(r.lastInsertRowid);
   },
   update(id, f) {
     const u = users.byId(id); if (!u) return;
     const n = { ...u, ...f };
-    q('UPDATE users SET email=?,name=?,role=?,programs=?,pass=? WHERE id=?')
-      .run(n.email, n.name, n.role, JSON.stringify(n.programs || []), n.pass, id);
+    q('UPDATE users SET email=?,name=?,role=?,programs=?,pass=?,perms=? WHERE id=?')
+      .run(n.email, n.name, n.role, JSON.stringify(n.programs || []), n.pass, n.perms ? JSON.stringify(n.perms) : null, id);
   },
   remove: (id) => q('DELETE FROM users WHERE id=?').run(id),
   countRole: (role) => q('SELECT COUNT(*) AS n FROM users WHERE role=?').get(role).n
