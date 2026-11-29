@@ -114,6 +114,43 @@ const start = async () => {
     ok(JSON.stringify(tiaB.me.perms) === JSON.stringify(['students']) && tiaB.state.submissions.length === 0, 'teacher without assignments access gets no submissions');
     ok((await call('admin', 'PUT', '/api/admin/users/' + hrU.id, { role: 'trainer', programs: ['digital-marketing'] })).s === 200 && (await call('admin', 'GET', '/api/bootstrap')).d.state.users.find((u) => u.id === hrU.id).role === 'trainer', 'admin can switch a user to another role');
 
+    // ---- emails: onboarding sequence + password reset through a fake SMTP server
+    const sent = [];
+    if (!REMOTE) {
+      const net = require('net');
+      const fake = net.createServer((sock) => {
+        let st = 'cmd', data = ''; sock.write('220 fake\r\n'); let buf = '';
+        sock.on('data', (d) => { buf += d.toString(); let i; while ((i = buf.indexOf('\r\n')) >= 0 && st !== 'data') { const l = buf.slice(0, i); buf = buf.slice(i + 2);
+            if (/^EHLO/.test(l)) sock.write('250-fake\r\n250 AUTH LOGIN\r\n'); else if (l === 'AUTH LOGIN') { sock.write('334 VXNlcm5hbWU6\r\n'); st = 'u'; } else if (st === 'u') { sock.write('334 UGFzc3dvcmQ6\r\n'); st = 'p'; } else if (st === 'p') { sock.write('235 ok\r\n'); st = 'cmd'; }
+            else if (/^MAIL FROM|^RCPT TO/.test(l)) sock.write('250 ok\r\n'); else if (l === 'DATA') { sock.write('354 go\r\n'); st = 'data'; data = ''; } else if (l === 'QUIT') sock.end(); }
+          if (st === 'data') { const j = buf.indexOf('\r\n.\r\n'); if (j >= 0) { sent.push(buf.slice(0, j)); buf = buf.slice(j + 5); st = 'cmd'; sock.write('250 queued\r\n'); } } });
+      });
+      await new Promise((r) => fake.listen(0, '127.0.0.1', r));
+      Object.assign(process.env, { SMTP_HOST: '127.0.0.1', SMTP_PORT: String(fake.address().port), SMTP_USER: 'mailer', SMTP_PASS: 'secret', MAIL_FROM: 'Finsang <info@test.dev>' });
+    }
+    const ms = await call('admin', 'GET', '/api/admin/mail');
+    ok(ms.s === 200 && ms.d.settings.steps.length === 5 && ms.d.settings.steps[0].day === 0, 'admin can open the email sequence (5 default emails)');
+    ok((await call('smoke', 'GET', '/api/admin/mail')).s === 403, 'students cannot open email settings');
+    ok((await call('admin', 'PUT', '/api/admin/mail', { enabled: true, steps: [] })).s === 403, 'a sequence needs at least one email');
+    if (!REMOTE) {
+      ok(ms.d.configured === true, 'server reports that email is configured');
+      ok((await call('admin', 'POST', '/api/admin/students', { name: 'Mina Onboard', email: 'mina@test.dev', program: 'digital-marketing', password: 'mina-pass-123' })).s === 200, 'admin onboards a student');
+      for (let i = 0; i < 40 && !sent.some((x) => /^To: .*mina@test\.dev/m.test(x)); i++) await new Promise((r) => setTimeout(r, 250));
+      const m1 = sent.find((x) => /^To: .*mina@test\.dev/m.test(x)) || '';
+      ok(m1 && /^To: .*mina@test\.dev/m.test(m1) && /^From: Finsang <info@test\.dev>/m.test(m1) && /multipart\/alternative/.test(m1), 'welcome email is sent automatically (text + HTML)');
+      const body1 = Buffer.from((m1.split('Content-Transfer-Encoding: base64\r\n\r\n')[1] || '').split('\r\n--')[0].replace(/\r\n/g, ''), 'base64').toString();
+      ok(/Hi Mina,/.test(body1) && /Digital Marketing/.test(body1) && /login\.html/.test(body1), 'email is personalised with name, program and login link');
+      const lg = (await call('admin', 'GET', '/api/admin/mail')).d;
+      ok(lg.rows.filter((r) => r.to_email === 'mina@test.dev').length === 5 && lg.rows.filter((r) => r.to_email === 'mina@test.dev' && r.status === 'queued').length === 4, 'the other four emails are scheduled for later days');
+      ok((await call('admin', 'POST', '/api/admin/mail/test', { to: 'owner@test.dev' })).s === 200 && sent.some((x) => /owner@test\.dev/.test(x)), 'test email can be sent to any address');
+      const before = sent.length;
+      await call('anon', 'POST', '/api/forgot', { email: 'mina@test.dev' });
+      for (let i = 0; i < 40 && sent.length === before; i++) await new Promise((r) => setTimeout(r, 250));
+      ok(sent.length > before && /Reset your Finsang password/.test(Buffer.from((sent[sent.length - 1].match(/Subject: =\?UTF-8\?B\?([^?]+)/) || [])[1] || '', 'base64').toString()), 'password reset link is emailed');
+      const e2 = await call('admin', 'PUT', '/api/admin/mail', { enabled: true, steps: [{ id: 'a', day: 0, subject: 'Hello {first_name}', body: 'Hi {first_name}' }, { id: 'a', day: 400, subject: 'Later', body: 'x', cond: 'bogus' }, { subject: '', body: '' }] });
+      ok(e2.s === 200 && e2.d.settings.steps.length === 2 && e2.d.settings.steps[1].day === 120 && e2.d.settings.steps[1].cond === '' && e2.d.settings.steps[0].id !== e2.d.settings.steps[1].id, 'saving the sequence cleans ids, delays and conditions');
+    }
+
     // ---- attendance check in / out within 100 m of the centre
     const ci = (who, action, lat, lng, accuracy = 10) => call(who, 'POST', '/api/checkin', { action, lat, lng, accuracy });
     ok((await ci('smoke', 'in', 26.9124, 75.7873)).s === 400, 'check in is refused until the admin sets the centre');

@@ -37,6 +37,7 @@ function install_schema(PDO $db) {
   $db->exec("CREATE TABLE IF NOT EXISTS files(
     id CHAR(24) PRIMARY KEY, name VARCHAR(255) NOT NULL, size BIGINT NOT NULL, kind VARCHAR(20) NOT NULL, owner VARCHAR(190) NOT NULL DEFAULT '',
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) $t");
+  mail_ensure_table();
   $db->exec("CREATE TABLE IF NOT EXISTS ratelimit(
     k VARCHAR(120) PRIMARY KEY, n INT NOT NULL, reset_at BIGINT NOT NULL) $t");
 }

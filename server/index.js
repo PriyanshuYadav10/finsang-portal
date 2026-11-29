@@ -15,6 +15,7 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', process.env.TRUST_PROXY ? 1 : false);
 const PORT = +process.env.PORT || 3000;
+const mail = require('./mail');
 const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
 
 app.use((req, res, next) => {
@@ -97,8 +98,11 @@ app.post('/api/forgot', A.limit('forgot', 5, 600000), wrap((req, res) => {
   if (u) {
     const t = crypto.randomBytes(24).toString('base64url');
     q('INSERT INTO resets(token,user_id,expires) VALUES(?,?,?)').run(A.sha(t), u.id, Date.now() + 3600000);
-    // No mail server is bundled. The link is printed to the server log; admins can also reset passwords from the console.
-    console.log(`[password reset] ${u.email}: ${BASE_URL}/forgot.html?token=${t}`);
+    const link = `${BASE_URL}/forgot.html?token=${t}`;
+    if (mail.configured()) {
+      const text = `Hi ${String(u.name || '').split(' ')[0] || 'there'},\n\nUse this link within one hour to choose a new password:\n${link}\n\nIf you did not ask for this, you can ignore this email.\n\nTeam Finsang`;
+      mail.sendNow({ to: u.email, name: u.name, subject: 'Reset your Finsang password', text, html: mail.htmlOf(text) }).catch((e) => console.log('[password reset] email failed:', e.message, link));
+    } else console.log(`[password reset] ${u.email}: ${link}`); // email is not configured: the link is printed to the server log
   }
   res.json({ ok: true });
 }));
@@ -352,6 +356,7 @@ admin.use('/backup', A.requireRole('admin'));
 admin.use('/students', A.requireStaff('students'));
 admin.use('/applications', A.requireStaff('students'));
 admin.use('/certs', A.requireStaff('certificates'));
+admin.use('/mail', A.requireStaff('settings'));
 const needPw = (p) => { if (String(p || '').length < 8) throw new acl.Deny('Password must be at least 8 characters.'); return A.hashPassword(p); };
 const progList = (v) => (Array.isArray(v) ? v : []).filter((id) => store.get('programs', id));
 
@@ -402,6 +407,7 @@ admin.post('/students', wrap((req, res) => {
     store.put('students', id, { id, name: str(b.name, 120), email, program: b.program, progress: 0, attendance: 100, score: 0, city: str(b.city, 80), college: str(b.college, 160),
       phone: str(b.phone, 20), joined: day(0), status: 'Active', dyn: true, feeStatus: b.feeStatus === 'Paid' ? 'Paid' : 'Pending', feeRef: str(b.feeRef, 80) });
   });
+  mail.onboard({ email, name: str(b.name, 120), program: b.program });
   res.json({ ok: true });
 }));
 admin.put('/students/:id/account', wrap((req, res) => {
@@ -437,6 +443,7 @@ admin.post('/applications/:id/approve', wrap((req, res) => {
       resume: a.resume || '', resumeId: a.resumeId || '', joined: day(0), status: 'Active', dyn: true, feeStatus: 'Pending', feeRef: '' });
     store.put('applications', a.id, { ...a, status: 'Approved', reason: '' });
   });
+  mail.onboard({ email: a.email, name: a.name, program: a.program });
   res.json({ ok: true });
 }));
 admin.post('/certs', wrap((req, res) => {
@@ -449,6 +456,34 @@ admin.post('/certs', wrap((req, res) => {
   store.tx(() => { store.put('certs', cert.id, cert); store.del('certReq', s.email); });
   res.json({ cert });
 }));
+/* ---- student emails: status, onboarding sequence editor, test send, log ---- */
+const mailState = () => { const c = mail.cfg(); return { configured: mail.configured(), via: c.resend ? 'Resend' : (c.host ? 'SMTP ' + c.host : ''), from: c.from, settings: mail.getSettings(), defaults: mail.DEFAULT_STEPS, ...mail.log() }; };
+admin.get('/mail', wrap((req, res) => res.json(mailState())));
+admin.put('/mail', wrap((req, res) => {
+  const b = req.body || {}, ids = new Set();
+  const steps = (Array.isArray(b.steps) ? b.steps : []).slice(0, 10).map((s, i) => {
+    let id = str(s.id, 30).toLowerCase().replace(/[^a-z0-9-]/g, '') || 'step' + (i + 1); while (ids.has(id)) id += 'x'; ids.add(id);
+    return { id, day: Math.max(0, Math.min(120, Math.round(+s.day || 0))), cond: ['profile', 'learning'].includes(s.cond) ? s.cond : '', on: s.on !== false, subject: str(s.subject, 200), body: str(s.body, 6000) };
+  }).filter((s) => s.subject && s.body);
+  if (!steps.length) throw new acl.Deny('Add at least one email with a subject and message.');
+  store.put('settings', 'mail', { id: 'mail', enabled: b.enabled !== false, steps });
+  res.json(mailState());
+}));
+admin.post('/mail/test', wrap(async (req, res) => {
+  const to = str(req.body.to, 200).toLowerCase();
+  if (!emailOk(to)) return res.status(400).json({ error: 'Enter a valid email address.' });
+  if (!mail.configured()) return res.status(400).json({ error: 'Email is not set up on the server yet. Add the SMTP settings first.' });
+  const st = mail.getSettings().steps[0], v = mail.vars(to, 'Sample Student', req.body.program || 'software-development');
+  const text = mail.fill(st.body, v);
+  try { await mail.sendNow({ to, name: 'Sample Student', subject: '[Test] ' + mail.fill(st.subject, v), text, html: mail.htmlOf(text) }); res.json({ ok: true }); }
+  catch (e) { res.status(502).json({ error: 'Could not send: ' + String(e.message).slice(0, 200) }); }
+}));
+admin.post('/mail/onboard', wrap((req, res) => {
+  const s = studentRec(str(req.body.email, 200).toLowerCase());
+  if (!s) throw new acl.Deny('Student not found.');
+  res.json({ ok: true, queued: mail.onboard(s) });
+}));
+
 /* is the data directory on a persistent volume? (a separate device from the container's root filesystem) */
 admin.get('/storage', wrap((req, res) => {
   const { DATA_DIR } = require('./db');
@@ -479,6 +514,7 @@ app.use((req, res) => res.status(404).sendFile(path.join(__dirname, '..', 'publi
 
 if (require.main === module) { const srv = app.listen(PORT, () => {
   console.log(`Finsang portal running at ${BASE_URL}`);
+  mail.start(); if (!mail.configured()) console.log('[mail] Email is not configured (set SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS/MAIL_FROM). Onboarding emails wait in the queue until it is.');
   try { if (process.env.NODE_ENV === 'production' && fs.statSync(require('./db').DATA_DIR).dev === fs.statSync('/').dev)
     console.warn('[WARNING] The data directory is NOT on a mounted volume: the database and uploads will be erased on every redeploy. Mount a persistent volume at ' + require('./db').DATA_DIR); } catch (e) {}
 

@@ -1223,3 +1223,7 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 .ci-h .btn{min-width:170px}.ci-m{min-height:1.2em;font-weight:600}.ci-m.bad{color:#b3261e}
 .ci-l{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:.82rem;color:var(--mut)}.ci-l b{color:var(--ink)}
 .att-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.att-g{grid-template-columns:1fr}}
+
+/* onboarding email editor */
+.mst{border:1px solid var(--line);background:#fcfbf7;padding:14px;margin-bottom:12px}.mst-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:.88rem}.mst-h select{width:auto;max-width:260px}.mst-on{display:flex;gap:6px;align-items:center;font-weight:700;margin:0}.mst-on input{width:auto;min-height:0}.mst-h .btn{margin-left:auto}
+.mst>input[name=subject]{margin-bottom:8px;font-weight:600}.mst textarea{min-height:140px;font-family:inherit}

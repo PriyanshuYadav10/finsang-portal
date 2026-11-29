@@ -19,6 +19,14 @@ $path = rtrim((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
 $path = preg_replace('#^/api#', '', $path) ?: '/';
 $user = load_user();
 run_migrations();
+/* send queued onboarding emails after the response has been delivered (no cron needed) */
+register_shutdown_function(function () {
+  try {
+    if (!mail_due()) return;
+    if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request();
+    @ignore_user_abort(true); @set_time_limit(90); mail_tick();
+  } catch (Throwable $e) { error_log('[finsang mail] ' . $e->getMessage()); }
+});
 
 $isUpload = $path === '/upload';
 if (in_array($method, ['POST', 'PUT'], true) && !$isUpload && !preg_match('#^application/json#', $_SERVER['CONTENT_TYPE'] ?? ''))
@@ -98,9 +106,10 @@ route('POST', '/forgot', function () {
     q('INSERT INTO resets(token,user_id,expires) VALUES(?,?,?)', [sha($t), $u['id'], now_ms() + 3600000]);
     $base = rtrim((string)cfg('base_url', ''), '/') ?: ((is_https() ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
     $link = $base . '/forgot.html?token=' . $t;
-    // No mail server is wired in: the link is logged and, if mail() works on the host, emailed.
-    error_log("[password reset] {$u['email']}: $link");
-    if (cfg('mail_from')) @mail($u['email'], 'Reset your Finsang password', "Use this link within one hour to choose a new password:\n\n$link\n\nIf you did not ask for this, ignore this email.", 'From: ' . cfg('mail_from'));
+    if (mail_configured()) {
+      $txt = 'Hi ' . (explode(' ', (string)($u['name'] ?: 'there'))[0]) . ",\n\nUse this link within one hour to choose a new password:\n$link\n\nIf you did not ask for this, you can ignore this email.\n\nTeam Finsang";
+      try { mail_send_now($u['email'], (string)$u['name'], 'Reset your Finsang password', $txt, mail_html($txt)); } catch (Throwable $e) { error_log('[password reset] email failed: ' . $e->getMessage() . ' ' . $link); }
+    } else error_log("[password reset] {$u['email']}: $link"); // email is not configured: the link is logged
   }
   out(['ok' => true]);
 });
@@ -379,7 +388,7 @@ function next_student_id(): string { $m = 1000; foreach (store::all('students') 
 
 if (strncmp($path, '/admin/', 7) === 0) {
   if (!$user) fail('Please log in.', 401);
-  $need = preg_match('~^/admin/(students|applications)~', $path) ? 'students' : (preg_match('~^/admin/certs~', $path) ? 'certificates' : null);
+  $need = preg_match('~^/admin/(students|applications)~', $path) ? 'students' : (preg_match('~^/admin/certs~', $path) ? 'certificates' : (preg_match('~^/admin/mail~', $path) ? 'settings' : null));
   if ($need === null) require_role($user, 'admin');
   elseif (!($user['role'] === 'admin' || ($user['role'] === 'hr' && can_perm($user, $need)))) fail('You do not have access to this.', 403);
 
@@ -431,6 +440,7 @@ if (strncmp($path, '/admin/', 7) === 0) {
         'city' => strt(B('city'), 80), 'college' => strt(B('college'), 160), 'phone' => strt(B('phone'), 20), 'joined' => day(0), 'status' => 'Active', 'dyn' => true,
         'feeStatus' => B('feeStatus') === 'Paid' ? 'Paid' : 'Pending', 'feeRef' => strt(B('feeRef'), 80)]);
     });
+    mail_onboard(['email' => $email, 'name' => strt(B('name'), 120), 'program' => B('program')]);
     out(['ok' => true]);
   });
   route('PUT', '/admin/students/([^/]+)/account', function ($id) {
@@ -467,8 +477,39 @@ if (strncmp($path, '/admin/', 7) === 0) {
         'joined' => day(0), 'status' => 'Active', 'dyn' => true, 'feeStatus' => 'Pending', 'feeRef' => '']);
       store::put('applications', $a['id'], array_merge($a, ['status' => 'Approved', 'reason' => '']));
     });
+    mail_onboard(['email' => $a['email'], 'name' => $a['name'], 'program' => $a['program']]);
     out(['ok' => true]);
   });
+  /* ---- student emails: status, onboarding sequence editor, test send, log ---- */
+  function mail_state(): array { return ['configured' => mail_configured(), 'via' => mail_configured() ? mail_via() : '', 'from' => mail_cfg()['from'], 'settings' => mail_settings(), 'defaults' => mail_default_steps()] + mail_log(); }
+  route('GET', '/admin/mail', function () { out(mail_state()); });
+  route('PUT', '/admin/mail', function () {
+    $steps = []; $ids = [];
+    foreach (array_slice(arr(B('steps')), 0, 10) as $i => $s) {
+      if (!is_array($s)) continue;
+      $id = preg_replace('/[^a-z0-9-]/', '', strtolower(strt($s['id'] ?? '', 30))) ?: 'step' . ($i + 1); while (isset($ids[$id])) $id .= 'x'; $ids[$id] = 1;
+      $subject = strt($s['subject'] ?? '', 200); $bodyT = strt($s['body'] ?? '', 6000);
+      if ($subject === '' || $bodyT === '') continue;
+      $steps[] = ['id' => $id, 'day' => max(0, min(120, (int)round((float)($s['day'] ?? 0)))), 'cond' => in_array($s['cond'] ?? '', ['profile', 'learning'], true) ? $s['cond'] : '', 'on' => ($s['on'] ?? true) !== false, 'subject' => $subject, 'body' => $bodyT];
+    }
+    if (!$steps) deny('Add at least one email with a subject and message.');
+    store::put('settings', 'mail', ['id' => 'mail', 'enabled' => B('enabled') !== false, 'steps' => $steps]);
+    out(mail_state());
+  });
+  route('POST', '/admin/mail/test', function () {
+    $to = strtolower(strt(B('to'), 200));
+    if (!emailOk($to)) fail('Enter a valid email address.');
+    if (!mail_configured()) fail('Email is not set up on the server yet. Add the SMTP settings first.');
+    $st = mail_settings()['steps'][0]; $v = mail_vars($to, 'Sample Student', 'software-development'); $txt = mail_fill((string)$st['body'], $v);
+    try { mail_send_now($to, 'Sample Student', '[Test] ' . mail_fill((string)$st['subject'], $v), $txt, mail_html($txt)); out(['ok' => true]); }
+    catch (Throwable $e) { fail('Could not send: ' . substr($e->getMessage(), 0, 200), 502); }
+  });
+  route('POST', '/admin/mail/onboard', function () {
+    $s = student_of(strtolower(strt(B('email'), 200)));
+    if (!$s) deny('Student not found.');
+    out(['ok' => true, 'queued' => mail_onboard($s)]);
+  });
+
   route('POST', '/admin/certs', function () {
     $s = student_of(strtolower(strt(B('email'), 200)));
     if (!$s) deny('Student not found.');
