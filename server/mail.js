@@ -2,7 +2,7 @@
    Configure with environment variables:
      SMTP_HOST, SMTP_PORT (465 = SSL, 587 = STARTTLS), SMTP_USER, SMTP_PASS, MAIL_FROM ("Finsang <info@finsang.in>")
    or RESEND_API_KEY (+ MAIL_FROM) if your host blocks SMTP. Nothing is stored in code. */
-const net = require('net'), tls = require('tls'), crypto = require('crypto');
+const net = require('net'), tls = require('tls'), crypto = require('crypto'), fs = require('fs'), path = require('path'), vm = require('vm');
 const { db, store, q } = require('./db');
 
 db.exec(`CREATE TABLE IF NOT EXISTS mailq(
@@ -94,6 +94,12 @@ function vars(email, name, program) {
     support_email: site.email || 'info@finsang.in', support_phone: site.phone || '' };
 }
 const fill = (t, v) => String(t).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+/* partner companies: the website's saved list, else the built-in defaults (read from public/js/data.js so there is one source) */
+let DEFP = null;
+const defaultPartners = () => { if (!DEFP) { try { const ctx = {}; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'data.js'), 'utf8'), ctx);
+  const O = (ctx.FS || {}).ORGS || {}; DEFP = Object.keys(O).map((k) => ({ id: k, ...O[k] })); } catch (e) { DEFP = []; } } return DEFP; };
+const partners = () => { const ct = store.get('settings', 'content'), d = defaultPartners(), list = ct && Array.isArray(ct.partners) && ct.partners.length ? ct.partners : d;
+  return list.map((p) => { const x = d.find((y) => y.id === p.id); return x && (!p.logo || !p.web) ? { ...p, logo: p.logo || x.logo, web: p.web || x.web || '' } : p; }).filter((p) => p.id !== 'finsang'); };
 const EYEBROW = { welcome: 'Welcome aboard', profile: 'Your profile', learn: 'Start learning', week1: 'Week one', week2: 'Keep going', reset: 'Account security', test: 'Test email' };
 /* Branded, email-safe HTML (tables and inline styles only): black and gold like the portal. A line "Label: https://link" becomes a gold button. */
 function htmlOf(text, o = {}) {
@@ -119,6 +125,12 @@ function htmlOf(text, o = {}) {
     flush();
     return h;
   }).join('');
+  const F2 = F, base2 = base, ps = o.step === 'reset' ? [] : partners();
+  const pcell = (p) => { const lg = p.logo && /^img\//.test(p.logo) ? '<img src="' + esc(base2) + '/' + esc(p.logo) + '" width="' + (p.wide ? 96 : 52) + '" height="52" alt="' + esc(p.short || p.name) + '" style="display:block;margin:0 auto 8px;border:0;object-fit:contain;background:#fff;border-radius:8px">'
+      : '<div style="width:52px;height:52px;border-radius:26px;background:' + esc(/^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : '#9a7a2e') + ';color:#fff;font:bold 18px/52px ' + F2 + ';text-align:center;margin:0 auto 8px">' + esc(p.mono || (p.short || p.name || '?')[0]) + '</div>';
+    return '<td width="33%" valign="top" align="center" style="padding:10px 6px">' + lg + '<div style="font:bold 13px ' + F2 + ';color:#11110f">' + esc(p.short || p.name) + '</div><div style="font:11px/1.4 ' + F2 + ';color:#6f6d66">' + esc(p.role || '') + '</div></td>'; };
+  let prow = ''; for (let i = 0; i < ps.length; i += 3) prow += '<tr>' + ps.slice(i, i + 3).map(pcell).join('') + (ps.slice(i, i + 3).length < 3 ? '<td></td>'.repeat(3 - ps.slice(i, i + 3).length) : '') + '</tr>';
+  const partnersHtml = ps.length ? '<tr><td style="background:#faf6ea;border-top:1px solid #eadfbf;padding:22px 28px 14px"><div style="font:bold 11px ' + F + ';letter-spacing:3px;text-transform:uppercase;color:#9a7a2e;text-align:center;margin-bottom:6px">Learn with our program partners</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + prow + '</table></td></tr>' : '';
   const title = o.title || '', eye = EYEBROW[o.step] || 'Finsang 360° Career Program', pre = esc(lines.find((l) => l.trim() && !/^Hi /.test(l)) || '');
   const contact = [site.email ? '<a href="mailto:' + esc(site.email) + '" style="color:#d4b36a;text-decoration:none">' + esc(site.email) + '</a>' : '', site.phone ? '<a href="tel:' + esc(String(site.phone).replace(/[^\d+]/g, '')) + '" style="color:#d4b36a;text-decoration:none">' + esc(site.phone) + '</a>' : ''].filter(Boolean).join(' &nbsp;&bull;&nbsp; ');
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head>'
@@ -130,6 +142,7 @@ function htmlOf(text, o = {}) {
     + (title ? '<div style="font:bold 27px/1.25 ' + S + ';color:#ffffff">' + esc(title) + '</div>' : '') + '</td></tr>'
     + '<tr><td style="padding:30px 28px 10px">' + out + '</td></tr>'
     + '<tr><td style="padding:0 28px 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid #e7e1cf;padding-top:16px;font:12px/1.6 ' + F + ';color:#6f6d66">Placement assistance is offered to help you but is not a guarantee of employment.</td></tr></table></td></tr>'
+    + partnersHtml
     + '<tr><td style="background:#11110f;padding:22px 28px;font:12px/1.7 ' + F + ';color:#a9a79d"><b style="color:#d4b36a;font:bold 14px ' + S + '">Finsang India Digital Solution Pvt. Ltd.</b><br>' + (site.address ? esc(String(site.address).replace(/^Finsang India Digital Solution Pvt\. Ltd\.,?\s*/, '')) + '<br>' : '') + contact + '<br><span style="color:#77756c">You are receiving this because you joined the Finsang 360° Career Program.</span></td></tr>'
     + '</table></td></tr></table></body></html>';
 }
@@ -168,4 +181,4 @@ const start = () => { setInterval(() => tick().catch(() => {}), 60000).unref(); 
 const log = () => ({ pending: q("SELECT COUNT(*) n FROM mailq WHERE status='queued'").get().n,
   rows: q('SELECT id,to_email,to_name,step,subject,status,send_at,sent_at,error FROM mailq ORDER BY id DESC LIMIT 40').all() });
 
-module.exports = { configured, cfg, sendNow, onboard, tick, start, getSettings, DEFAULT_STEPS, htmlOf, vars, fill, log, enqueue };
+module.exports = { defaultPartners, partners, configured, cfg, sendNow, onboard, tick, start, getSettings, DEFAULT_STEPS, htmlOf, vars, fill, log, enqueue };

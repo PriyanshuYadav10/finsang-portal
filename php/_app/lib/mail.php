@@ -90,6 +90,16 @@ function mail_vars(string $email, string $name, ?string $program): array {
 }
 function mail_fill(string $t, array $v): string { return preg_replace_callback('/\{(\w+)\}/', fn($m) => array_key_exists($m[1], $v) ? (string)$v[$m[1]] : $m[0], $t); }
 function mail_link(string $s): string { return preg_replace('~(https?://[^\s<]+)~', '<a href="$1" style="color:#9a7a2e">$1</a>', $s); }
+function mail_partners(): array {
+  $d = jdec(file_get_contents(dirname(__DIR__) . '/seed/partners.json')) ?: []; $ct = store::get('settings', 'content');
+  $list = ($ct && !empty($ct['partners']) && is_array($ct['partners'])) ? $ct['partners'] : $d; $out = [];
+  foreach ($list as $p) {
+    $x = null; foreach ($d as $y) if (($y['id'] ?? '') === ($p['id'] ?? '')) $x = $y;
+    if ($x && (empty($p['logo']) || empty($p['web']))) { $p['logo'] = $p['logo'] ?: ($x['logo'] ?? ''); $p['web'] = $p['web'] ?: ($x['web'] ?? ''); }
+    if (($p['id'] ?? '') !== 'finsang') $out[] = $p;
+  }
+  return $out;
+}
 function mail_html(string $text, array $o = []): string {
   $site = store::get('settings', 'site') ?: []; $base = mail_base(); $F = 'Arial,Helvetica,sans-serif'; $S = "Georgia,'Times New Roman',serif";
   $eyes = ['welcome' => 'Welcome aboard', 'profile' => 'Your profile', 'learn' => 'Start learning', 'week1' => 'Week one', 'week2' => 'Keep going', 'reset' => 'Account security', 'test' => 'Test email'];
@@ -116,6 +126,15 @@ function mail_html(string $text, array $o = []): string {
     }
     $flush(); $out .= $h;
   }
+  $ps = (($o['step'] ?? '') === 'reset') ? [] : mail_partners(); $prow = '';
+  $pcell = function ($p) use ($F, $base) {
+    $name = $p['short'] ?? $p['name'] ?? '';
+    if (!empty($p['logo']) && strncmp($p['logo'], 'img/', 4) === 0) $lg = '<img src="' . mail_esc($base) . '/' . mail_esc($p['logo']) . '" width="' . (!empty($p['wide']) ? 96 : 52) . '" height="52" alt="' . mail_esc($name) . '" style="display:block;margin:0 auto 8px;border:0;object-fit:contain;background:#fff;border-radius:8px">';
+    else $lg = '<div style="width:52px;height:52px;border-radius:26px;background:' . mail_esc(preg_match('/^#[0-9a-f]{6}$/i', (string)($p['color'] ?? '')) ? $p['color'] : '#9a7a2e') . ';color:#fff;font:bold 18px/52px ' . $F . ';text-align:center;margin:0 auto 8px">' . mail_esc($p['mono'] ?? mb_substr($name ?: '?', 0, 1)) . '</div>';
+    return '<td width="33%" valign="top" align="center" style="padding:10px 6px">' . $lg . '<div style="font:bold 13px ' . $F . ';color:#11110f">' . mail_esc($name) . '</div><div style="font:11px/1.4 ' . $F . ';color:#6f6d66">' . mail_esc($p['role'] ?? '') . '</div></td>';
+  };
+  foreach (array_chunk($ps, 3) as $ch) $prow .= '<tr>' . implode('', array_map($pcell, $ch)) . str_repeat('<td></td>', 3 - count($ch)) . '</tr>';
+  $partnersHtml = $ps ? '<tr><td style="background:#faf6ea;border-top:1px solid #eadfbf;padding:22px 28px 14px"><div style="font:bold 11px ' . $F . ';letter-spacing:3px;text-transform:uppercase;color:#9a7a2e;text-align:center;margin-bottom:6px">Learn with our program partners</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $prow . '</table></td></tr>' : '';
   $title = (string)($o['title'] ?? ''); $eye = $eyes[$o['step'] ?? ''] ?? 'Finsang 360° Career Program';
   $pre = ''; foreach (explode("\n", $text) as $l) if (trim($l) !== '' && strncmp($l, 'Hi ', 3) !== 0) { $pre = $l; break; }
   $addr = preg_replace('/^Finsang India Digital Solution Pvt\. Ltd\.,?\s*/', '', (string)($site['address'] ?? ''));
@@ -129,6 +148,7 @@ function mail_html(string $text, array $o = []): string {
     . ($title !== '' ? '<div style="font:bold 27px/1.25 ' . $S . ';color:#ffffff">' . mail_esc($title) . '</div>' : '') . '</td></tr>'
     . '<tr><td style="padding:30px 28px 10px">' . $out . '</td></tr>'
     . '<tr><td style="padding:0 28px 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid #e7e1cf;padding-top:16px;font:12px/1.6 ' . $F . ';color:#6f6d66">Placement assistance is offered to help you but is not a guarantee of employment.</td></tr></table></td></tr>'
+    . $partnersHtml
     . '<tr><td style="background:#11110f;padding:22px 28px;font:12px/1.7 ' . $F . ';color:#a9a79d"><b style="color:#d4b36a;font:bold 14px ' . $S . '">Finsang India Digital Solution Pvt. Ltd.</b><br>' . ($addr !== '' ? mail_esc($addr) . '<br>' : '') . $contact . '<br><span style="color:#77756c">You are receiving this because you joined the Finsang 360° Career Program.</span></td></tr>'
     . '</table></td></tr></table></body></html>';
 }

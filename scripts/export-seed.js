@@ -18,5 +18,6 @@ for (const u of users.all().filter((x) => x.role === 'student')) demo.users.push
 const out = path.join(__dirname, '..', 'php', '_app', 'seed');
 fs.writeFileSync(path.join(out, 'base.json'), JSON.stringify({ programs: prog, settings }));
 fs.writeFileSync(path.join(out, 'demo.json'), JSON.stringify(demo));
+fs.writeFileSync(path.join(out, 'partners.json'), JSON.stringify(require('../server/mail').defaultPartners()));
 fs.writeFileSync(path.join(out, 'mail_steps.json'), JSON.stringify(require('../server/mail').DEFAULT_STEPS));
 console.log('programs', prog.length, 'demo users', demo.users.length, Object.fromEntries(Object.entries(demo.docs).map(([k, v]) => [k, v.length])));
