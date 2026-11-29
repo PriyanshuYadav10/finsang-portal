@@ -1176,3 +1176,8 @@ img.pt-lg.wide{max-width:230px;height:84px}
 .pf2-c{font-size:.9rem;color:#9f9c91}.pf2-c a{color:var(--gold)}
 .pf2-f{padding:30px 28px}.pf2-f h3{margin-bottom:16px;font-size:1.3rem}
 @media(max-width:860px){.pf2{grid-template-columns:1fr}.pf2-i{padding:28px 22px}.pf2-f{padding:24px 18px}}
+
+.pf2-s{font-family:'DM Sans',sans-serif;font-size:.72rem;text-transform:uppercase;letter-spacing:.14em;color:var(--gold-dark);margin:20px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}.pf2-s:first-of-type{margin-top:6px}
+.pf2-ck{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pf2-ck label{display:flex;gap:8px;align-items:center;font-weight:500;font-size:.88rem;border:1px solid var(--line);padding:9px 10px;cursor:pointer;margin:0}.pf2-ck input{width:auto;min-height:0;margin:0}
+@media(max-width:560px){.pf2-ck{grid-template-columns:1fr}}
+.pf2-f .okmsg{padding:140px 10px}

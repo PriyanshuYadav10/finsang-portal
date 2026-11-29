@@ -189,8 +189,11 @@ app.post('/api/chat', A.limit('chat', 20, 600000), async (req, res) => {
 });
 
 app.post('/api/contact', A.limit('contact', 5, 3600000), wrap((req, res) => {
-  let msg = str(req.body.message, 2200);
-  if (req.body.kind === 'partner') msg = ['Partnership enquiry', 'Organisation: ' + str(req.body.org, 150), 'Type: ' + str(req.body.type, 60), 'Phone: ' + str(req.body.phone, 30), '', msg].join('\n');
+  let msg = str(req.body.message, 1500);
+  if (req.body.kind === 'partner') {
+    const rows = (Array.isArray(req.body.fields) ? req.body.fields : []).slice(0, 20).map((r) => Array.isArray(r) ? [str(r[0], 50), str(r[1], 400)] : ['', '']).filter((r) => r[0] && r[1]);
+    msg = ['Partnership enquiry', '', ...rows.map((r) => r[0] + ': ' + r[1]), '', 'Message: ' + msg].join('\n');
+  }
   const m = { id: uid('MSG'), name: str(req.body.name, 120), email: str(req.body.email, 200), message: msg, date: day(0), read: false };
   if (!m.name || !emailOk(m.email) || !m.message) return res.status(400).json({ error: 'Please fill in your name, a valid email and a message.' });
   store.put('messages', m.id, m); res.json({ ok: true });

@@ -204,8 +204,12 @@ route('GET', '/verify/([^/]+)', function ($id) {
 });
 route('POST', '/contact', function () {
   limit('contact', 5, 3600000);
-  $msg = strt(B('message'), 2200);
-  if (B('kind') === 'partner') $msg = implode("\n", ['Partnership enquiry', 'Organisation: ' . strt(B('org'), 150), 'Type: ' . strt(B('type'), 60), 'Phone: ' . strt(B('phone'), 30), '', $msg]);
+  $msg = strt(B('message'), 1500);
+  if (B('kind') === 'partner') {
+    $rows = []; $f = B('fields', []);
+    if (is_array($f)) foreach (array_slice($f, 0, 20) as $r) { if (!is_array($r) || count($r) < 2) continue; $l = strt($r[0] ?? '', 50); $v = strt($r[1] ?? '', 400); if ($l !== '' && $v !== '') $rows[] = $l . ': ' . $v; }
+    $msg = implode("\n", array_merge(['Partnership enquiry', ''], $rows, ['', 'Message: ' . $msg]));
+  }
   $m = ['id' => uid('MSG'), 'name' => strt(B('name'), 120), 'email' => strt(B('email'), 200), 'message' => $msg, 'date' => day(0), 'read' => false];
   if ($m['name'] === '' || !emailOk($m['email']) || $m['message'] === '') fail('Please fill in your name, a valid email and a message.');
   store::put('messages', $m['id'], $m);
