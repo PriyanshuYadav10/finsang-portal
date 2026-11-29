@@ -1200,3 +1200,4 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 .fc-t b{font-size:.98rem;margin:0;line-height:1.25}.fc-t span{display:block;font-size:.78rem;color:var(--mut);margin-top:2px}
 .fc-t img,.fc-t i{width:46px;height:46px;flex:none;border:1px solid var(--line);border-radius:10px;background:#fff;object-fit:contain;padding:3px;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff}
 @media(max-width:700px){.fc.fc-t{width:240px}}
+.fcw:nth-of-type(7) .fc{animation-delay:-2.4s}
