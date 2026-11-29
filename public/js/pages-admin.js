@@ -56,8 +56,14 @@ const WROW={
  legal:(h='',p='')=>`<div class="rrow">${wi('h','Heading',h,{max:120})}${wi('p','Text',p,{area:1,rows:3,max:1500})}${rowBtns()}</div>`,
  partner:(p={},isNew)=>`<div class="rrow prow"><div class="frow">${wi('id','ID (letters, numbers, dashes)',p.id||'',{max:30,req:1}).replace('<input','<input '+(isNew?'':'readonly ')+'style="'+(isNew?'':'background:#f4f2ea')+'"')}${wi('name','Organization name',p.name||'',{max:120,req:1})}</div>
   <div class="frow3">${wi('short','Short name',p.short||'',{max:40})}${wi('mono','Monogram (1–3 letters)',p.mono||'',{max:4})}<div class="fg"><label>Brand colour</label><input name="color" type="color" value="${E(p.color||'#9a7a2e')}" style="height:44px;padding:4px"></div></div>
+  <div class="fg"><label>Company logo</label><div class="lg-up"><span class="lg-pv">${p.logo?`<img src="${E(p.logo)}" alt="">`:'<i>No logo</i>'}</span><label class="btn btn-o btn-sm" style="cursor:pointer">Upload logo<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="A.logoPick(this)"></label><button type="button" class="btn btn-o btn-sm" onclick="A.logoClear(this)">Remove</button><input type="hidden" name="logo" value="${E(p.logo||'')}"><input type="hidden" name="wide" value="${p.wide?'1':''}"></div><span class="hint">PNG or JPG. It is resized automatically. Without a logo the monogram letters are shown.</span></div>
   ${wi('role','Role',p.role||'',{max:80})}${wi('web','Website',p.web||'',{max:200,hint:'e.g. https://example.com'})}${wi('desc','Description',p.desc||'',{area:1,rows:3,max:500})}${wi('contrib','What they contribute (one per line)',(p.contrib||[]).join('\n'),{area:1,rows:4,max:1600})}${rowBtns(p.id==='finsang')}</div>`};
 const rowsOf=cid=>[...document.querySelectorAll('#'+cid+' .rrow')].map(r=>Object.fromEntries([...r.querySelectorAll('[name]')].map(i=>[i.name,i.value])));
+A.logoPick=inp=>{const f=inp.files[0];if(!f)return;const row=inp.closest('.rrow'),fr=new FileReader();
+ fr.onload=()=>{const im=new Image();im.onload=()=>{const M=320,k=Math.min(1,M/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+  let u=c.toDataURL('image/png');if(u.length>140000)u=c.toDataURL('image/jpeg',.85);if(u.length>140000){FS.toast('That image is too detailed. Use a simpler or smaller logo.');return}
+  row.querySelector('[name=logo]').value=u;row.querySelector('[name=wide]').value=w/h>2?'1':'';row.querySelector('.lg-pv').innerHTML='<img src="'+u+'" alt="">'};im.onerror=()=>FS.toast('Could not read that image');im.src=fr.result};fr.readAsDataURL(f)};
+A.logoClear=b=>{const row=b.closest('.rrow');row.querySelector('[name=logo]').value='';row.querySelector('[name=wide]').value='';row.querySelector('.lg-pv').innerHTML='<i>No logo</i>'};
 A.rowAdd=(cid,kind)=>{const c=document.getElementById(cid);c.insertAdjacentHTML('beforeend',WROW[kind]({},true));const l=c.lastElementChild;l.classList.add('fx');l.scrollIntoView({behavior:'smooth',block:'center'});const i=l.querySelector('input,textarea');if(i)i.focus()};
 A.rowDel=b=>{if(confirm('Remove this item?'))b.closest('.rrow').remove()};
 A.rowMove=(b,d)=>{const r=b.closest('.rrow'),s=d<0?r.previousElementSibling:r.nextElementSibling;if(!s)return;d<0?r.parentNode.insertBefore(r,s):r.parentNode.insertBefore(s,r)};
@@ -92,7 +98,7 @@ A.webSave=async(tab,e)=>{e.preventDefault();const f=document.getElementById('wf'
  else if(tab==='partners'){const rs=rowsOf('rows'),ids=rs.map(r=>r.id.trim().toLowerCase());
   if(!rs.length||ids.some(i=>!/^[a-z0-9-]{2,30}$/.test(i))||new Set(ids).size!==ids.length)return FS.toast('Each partner needs a unique ID (2–30 letters, numbers or dashes).'),false;
   if(!ids.includes('finsang'))return FS.toast('The organizer partner (ID "finsang") must stay.'),false;
-  c.partners=rs.map(r=>({id:r.id.trim().toLowerCase(),name:r.name,short:r.short,mono:r.mono,color:r.color,role:r.role,desc:r.desc,contrib:lines2(r.contrib)}))}
+  c.partners=rs.map(r=>({id:r.id.trim().toLowerCase(),name:r.name,short:r.short,mono:r.mono,color:r.color,role:r.role,web:r.web,logo:r.logo||'',wide:r.wide==='1',desc:r.desc,contrib:lines2(r.contrib)}))}
  else if(tab==='faq')c.faqs=rowsOf('rows').map(r=>[r.q,r.a]).filter(x=>x[0].trim());
  else if(tab==='contact'){c.contact={sub:v('sub'),hours:v('hours'),note:v('note')};FS.state.site=Object.assign({},FS.state.site,{email:v('email'),phone:v('phone'),address:v('address')})}
  else if(tab==='legal')c.legal={privacy:rowsOf('rows-p').map(r=>[r.h,r.p]).filter(x=>x[0].trim()),terms:rowsOf('rows-t').map(r=>[r.h,r.p]).filter(x=>x[0].trim())};

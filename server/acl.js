@@ -258,8 +258,9 @@ function cleanSiteContent(c) {
   if (Array.isArray(c.partners)) {
     const seen = new Set();
     const siteUrl = (u) => { u = t(u, 200); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href.replace(/\/$/, '') : ''; } catch (e) { return ''; } };
+const logo = (v) => { v = String(v || ''); return /^img\/[\w.-]{1,80}$/.test(v) || (v.length <= 150000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)) ? v : ''; };
     o.partners = c.partners.slice(0, 8).map((p) => p || {}).map((p) => ({ id: t(p.id, 30).toLowerCase().replace(/[^a-z0-9-]/g, ''), name: t(p.name, 120), short: t(p.short, 40), mono: t(p.mono, 4),
-      color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#9a7a2e', role: t(p.role, 80), desc: t(p.desc, 500), web: siteUrl(p.web), contrib: lst(p.contrib, 8, 200) }))
+      color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#9a7a2e', role: t(p.role, 80), desc: t(p.desc, 500), web: siteUrl(p.web), logo: logo(p.logo), wide: p.wide === true, contrib: lst(p.contrib, 8, 200) }))
       .filter((p) => p.id && p.name && !seen.has(p.id) && seen.add(p.id));
     if (!o.partners.length) delete o.partners;
   }

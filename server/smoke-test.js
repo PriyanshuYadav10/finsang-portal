@@ -186,6 +186,12 @@ const start = async () => {
     await call('admin', 'POST', '/api/sync', { changes: { programs: { upsert: [np] } } });
     ok((await fetch(base + '/api/files/' + v1.d.id, { headers: { cookie: jar.admin } })).status === 404, 'removing the lesson deletes the orphaned video file');
 
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    ok((await call('admin', 'POST', '/api/sync', { content: { partners: [{ id: 'finsang', name: 'Finsang', logo: 'img/logo.png' }, { id: 'newco', name: 'NewCo Ltd', web: 'newco.in', logo: png, wide: true, role: 'Hiring partner' }, { id: 'evil', name: 'Evil', logo: 'javascript:alert(1)' }] } })).s === 200, 'admin saves partner companies with a logo');
+    const pc = (await call('anon', 'GET', '/api/bootstrap')).d.state.content.partners;
+    ok(pc.length === 3 && pc[1].logo === png && pc[1].wide === true && pc[1].web === 'https://newco.in' && pc[2].logo === '' && pc[0].logo === 'img/logo.png', 'partner logos are kept only when they are real images (script URLs are dropped)');
+    await call('admin', 'POST', '/api/sync', { content: {} });
+
     const formPost = await fetch(base + '/api/sync', { method: 'POST', headers: { 'content-type': 'text/plain', cookie: jar.admin }, body: '{}' });
     ok(formPost.status === 415, 'non-JSON state-changing request rejected');
     const nf = async (u) => (await fetch(base + u)).headers.get('content-type') !== 'application/javascript' && !(await (await fetch(base + u)).text()).includes('require(');

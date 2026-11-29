@@ -287,6 +287,7 @@ function clean_site_content($c): array {
   if (!empty($c['pricing']) && is_array($c['pricing'])) { $p = $c['pricing']; $o['pricing'] = ['title' => $t($p['title'] ?? '', 140), 'sub' => $t($p['sub'] ?? '', 240), 'includes' => $lst($p['includes'] ?? null, 14, 200), 'note' => $t($p['note'] ?? '', 80)]; }
   if (isset($c['partners']) && is_array($c['partners'])) {
     $siteUrl = function ($u) use ($t) { $u = $t($u, 200); if ($u === '') return ''; if (!preg_match('~^https?://~i', $u)) $u = 'https://' . $u; $h = parse_url($u, PHP_URL_HOST); return ($h && strpos($h, '.') !== false && filter_var($u, FILTER_VALIDATE_URL)) ? rtrim($u, '/') : ''; };
+    $logo = function ($v) { $v = (string)$v; return (preg_match('~^img/[\w.-]{1,80}$~', $v) || (strlen($v) <= 150000 && preg_match('~^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$~', $v))) ? $v : ''; };
     $seen = []; $out = [];
     foreach (array_slice(array_values($c['partners']), 0, 8) as $p) {
       if (!is_array($p)) continue;
@@ -296,7 +297,7 @@ function clean_site_content($c): array {
       $seen[$id] = 1;
       $out[] = ['id' => $id, 'name' => $name, 'short' => $t($p['short'] ?? '', 40), 'mono' => $t($p['mono'] ?? '', 4),
         'color' => (is_string($p['color'] ?? null) && preg_match('/^#[0-9a-f]{6}$/i', $p['color'])) ? $p['color'] : '#9a7a2e',
-        'role' => $t($p['role'] ?? '', 80), 'desc' => $t($p['desc'] ?? '', 500), 'web' => $siteUrl($p['web'] ?? ''), 'contrib' => $lst($p['contrib'] ?? null, 8, 200)];
+        'role' => $t($p['role'] ?? '', 80), 'desc' => $t($p['desc'] ?? '', 500), 'web' => $siteUrl($p['web'] ?? ''), 'logo' => $logo($p['logo'] ?? ''), 'wide' => ($p['wide'] ?? false) === true, 'contrib' => $lst($p['contrib'] ?? null, 8, 200)];
     }
     if ($out) $o['partners'] = $out;
   }
