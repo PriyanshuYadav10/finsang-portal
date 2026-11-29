@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/api.dart';
+import '../../core/files.dart';
+import '../../core/store.dart';
+import '../../core/theme.dart';
+import '../../widgets/common.dart';
+import 'lesson_screen.dart';
+
+class LearnScreen extends StatelessWidget {
+  const LearnScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final st = context.watch<AppStore>();
+    final me = st.studentRec();
+    if (me == null) return const Empty('No enrollment found for this account.');
+    final pid = s(me['program']), p = st.program(pid);
+    if (p == null) return const Empty('Your program is not available right now.');
+    final mods = st.modulesOf(pid), states = st.moduleStates(pid);
+    final total = mods.fold<int>(0, (a, m) => a + asList(m['videos']).length);
+    final done = mods.fold<int>(0, (a, m) => a + asList(m['videos']).where((v) => st.lessonDone(s(v['id']))).length);
+
+    return Body(onRefresh: st.bootstrap, children: [
+      FCard(
+        dark: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${p['icon']} ${s(p['name'])}', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
+          const Gap(10),
+          ProgressBar(total == 0 ? 0 : done / total, onDark: true),
+          const Gap(6),
+          Text('$done of $total lessons · modules unlock one after another', style: const TextStyle(color: Color(0xFFA9A79D), fontSize: 12.5)),
+        ]),
+      ),
+      const Gap(12),
+      if (mods.isEmpty) const Empty('No lessons have been added yet.'),
+      for (var i = 0; i < mods.length; i++) _ModuleCard(pid: pid, index: i, module: mods[i], state: states[i]),
+    ]);
+  }
+}
+
+class _ModuleCard extends StatelessWidget {
+  const _ModuleCard({required this.pid, required this.index, required this.module, required this.state});
+  final String pid;
+  final int index;
+  final J module;
+  final ModuleState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final st = context.watch<AppStore>();
+    final vids = asList(module['videos']), docs = asList(module['docs']);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: FCard(
+        pad: 0,
+        accent: true,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: !state.locked && !state.complete,
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            leading: CircleAvatar(
+              radius: 17,
+              backgroundColor: state.complete ? C.green : state.locked ? C.line : C.ink,
+              child: state.complete ? const Icon(Icons.check, size: 18, color: Colors.white) : state.locked ? const Icon(Icons.lock_outline, size: 16, color: C.muted) : Text('${index + 1}', style: const TextStyle(color: C.goldBright, fontWeight: FontWeight.w800)),
+            ),
+            title: Text(s(module['title']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+            subtitle: Text(state.locked ? 'Locked · finish the earlier modules first' : '${state.done}/${state.total} lessons', style: const TextStyle(fontSize: 12, color: C.muted)),
+            children: [
+              for (final v in vids)
+                ListTile(
+                  dense: true,
+                  leading: Icon(st.lessonDone(s(v['id'])) ? Icons.check_circle : Icons.play_circle_outline, color: st.lessonDone(s(v['id'])) ? C.green : C.goldDark),
+                  title: Text(s(v['title']), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  subtitle: Text('${v['dur'] ?? 10} min${s(v['fileId']).isNotEmpty ? ' · video' : ''}', style: const TextStyle(fontSize: 12)),
+                  trailing: state.locked ? const Icon(Icons.lock_outline, size: 16, color: C.muted) : const Icon(Icons.chevron_right),
+                  onTap: () => state.locked ? toast(context, 'Complete the earlier modules first to unlock this one.') : pushPage(context, LessonScreen(pid: pid, lessonId: s(v['id']))),
+                ),
+              if (docs.isNotEmpty && !state.locked) ...[
+                const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 4), child: Align(alignment: Alignment.centerLeft, child: Text('STUDY MATERIALS', style: TextStyle(fontSize: 11, color: C.muted, fontWeight: FontWeight.w800, letterSpacing: 1.2)))),
+                for (final d in docs)
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.description_outlined, color: C.goldDark),
+                    title: Text(s(d['title']), style: const TextStyle(fontSize: 13.5)),
+                    subtitle: Text(s(d['type']), style: const TextStyle(fontSize: 12)),
+                    trailing: const Icon(Icons.download_outlined, size: 20),
+                    onTap: () {
+                      if (s(d['fileId']).isNotEmpty) {
+                        openPortalFile(context, st, s(d['fileId']), s(d['title']));
+                      } else if (s(d['url']).isNotEmpty) {
+                        openLink(context, s(d['url']));
+                      } else {
+                        toast(context, 'This material has not been uploaded yet.');
+                      }
+                    },
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
