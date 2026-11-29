@@ -39,7 +39,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                 onSelected: (_) => setState(() => cat = c),
                 selectedColor: C.gold,
                 labelStyle: TextStyle(fontWeight: FontWeight.w700, color: cat == c ? C.ink : C.muted),
-                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               ),
             ),
         ]),
@@ -51,11 +51,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
       for (final p in list)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: FCard(
+          child: FadeIn(child: FCard(
             accent: true,
             onTap: () => pushPage(context, ProgramDetail(id: s(p['id']))),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(width: 52, height: 52, color: C.cream, alignment: Alignment.center, child: Text(s(p['icon']), style: const TextStyle(fontSize: 26))),
+              Container(width: 56, height: 56, alignment: Alignment.center, decoration: BoxDecoration(color: hexColor(s(p['color'])), borderRadius: BorderRadius.circular(18)), child: Text(s(p['icon']), style: const TextStyle(fontSize: 28))),
               const SizedBox(width: 14),
               Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -66,7 +66,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                 Wrap(spacing: 6, children: [TagChip('${p['months']} months'), TagChip(s(p['mode'])), TagChip(s(p['cat']), kind: 'a')]),
               ])),
             ]),
-          ),
+          )),
         ),
     ]);
   }

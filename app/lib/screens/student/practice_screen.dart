@@ -146,7 +146,7 @@ class _AssignmentsState extends State<_Assignments> {
                 onSelected: (_) => setState(() => filter = f),
                 selectedColor: C.gold,
                 labelStyle: TextStyle(fontWeight: FontWeight.w700, color: filter == f ? C.ink : C.muted),
-                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               ),
             ),
         ]),

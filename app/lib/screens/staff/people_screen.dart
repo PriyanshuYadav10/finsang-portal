@@ -75,7 +75,7 @@ class _ApplicationsState extends State<_Applications> {
           for (final f in ['Pending', 'Approved', 'Rejected', 'All'])
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(label: Text(f), selected: filter == f, onSelected: (_) => setState(() => filter = f), selectedColor: C.gold, labelStyle: TextStyle(fontWeight: FontWeight.w700, color: filter == f ? C.ink : C.muted), shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero)),
+              child: ChoiceChip(label: Text(f), selected: filter == f, onSelected: (_) => setState(() => filter = f), selectedColor: C.gold, labelStyle: TextStyle(fontWeight: FontWeight.w700, color: filter == f ? C.ink : C.muted), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
             ),
         ]),
       ),

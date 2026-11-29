@@ -23,15 +23,22 @@ class LearnScreen extends StatelessWidget {
     final done = mods.fold<int>(0, (a, m) => a + asList(m['videos']).where((v) => st.lessonDone(s(v['id']))).length);
 
     return Body(onRefresh: st.bootstrap, children: [
-      FCard(
-        dark: true,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${p['icon']} ${s(p['name'])}', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
-          const Gap(10),
-          ProgressBar(total == 0 ? 0 : done / total, onDark: true),
-          const Gap(6),
-          Text('$done of $total lessons · modules unlock one after another', style: const TextStyle(color: Color(0xFFA9A79D), fontSize: 12.5)),
-        ]),
+      FadeIn(
+        child: FCard(
+          dark: true,
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${p['icon']} ${s(p['name'])}', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, height: 1.2)),
+                const Gap(8),
+                Text('$done of $total lessons', style: const TextStyle(color: Color(0xFFA9A79D), fontSize: 13)),
+                const Gap(2),
+                const Text('Modules unlock one after another', style: TextStyle(color: Color(0xFFA9A79D), fontSize: 12.5)),
+              ]),
+            ),
+            ProgressRing(value: total == 0 ? 0 : done / total, size: 86, stroke: 8),
+          ]),
+        ),
       ),
       const Gap(12),
       if (mods.isEmpty) const Empty('No lessons have been added yet.'),

@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Finsang brand colours: ink black, warm paper, gold.
+/// Corner radii used everywhere.
+class R {
+  static const card = 20.0;
+  static const btn = 14.0;
+  static const chip = 8.0;
+}
+
 class C {
   static const ink = Color(0xFF11110F);
   static const ink2 = Color(0xFF1B1B18);
@@ -14,6 +21,8 @@ class C {
   static const green = Color(0xFF1D8A4B);
   static const red = Color(0xFFB3261E);
   static const cream = Color(0xFFFAF6EA);
+  static const goldGrad = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE9CF8C), Color(0xFFC9A04A)]);
+  static const inkGrad = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF26231A), Color(0xFF0C0C0A)]);
 }
 
 ThemeData buildTheme() {
@@ -44,18 +53,18 @@ ThemeData buildTheme() {
       centerTitle: false,
       titleTextStyle: GoogleFonts.playfairDisplay(fontSize: 19, fontWeight: FontWeight.w700, color: C.goldBright),
     ),
-    cardTheme: const CardThemeData(
+    cardTheme: CardThemeData(
       color: Colors.white,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: BorderSide(color: C.line)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.card), side: const BorderSide(color: C.line)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: C.gold,
         foregroundColor: C.ink,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(3))),
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.btn)),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
         textStyle: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.8),
       ),
     ),
@@ -63,18 +72,18 @@ ThemeData buildTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: C.ink,
         side: const BorderSide(color: C.ink),
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(3))),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.btn)),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
         textStyle: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.6),
       ),
     ),
-    inputDecorationTheme: const InputDecorationTheme(
+    inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: C.line)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: C.line)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: C.goldDark, width: 1.6)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.btn), borderSide: const BorderSide(color: C.line)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.btn), borderSide: const BorderSide(color: C.line)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.btn), borderSide: const BorderSide(color: C.goldDark, width: 1.8)),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: C.ink,

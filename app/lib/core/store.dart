@@ -1,6 +1,8 @@
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'api.dart';
 
 List<J> asList(dynamic v) => v is List ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : <J>[];
@@ -37,6 +39,9 @@ class ProfileInfo {
   bool get complete => missing.isEmpty;
 }
 
+/// A friendly level label from overall progress.
+String levelOf(int progress) => progress >= 75 ? 'Pro' : progress >= 50 ? 'Achiever' : progress >= 25 ? 'Explorer' : 'Starter';
+
 const docTypes = [
   ['ID proof', 'Aadhaar, PAN, passport or driving licence'],
   ['Photograph', 'A recent passport-size photo'],
@@ -57,6 +62,14 @@ class AppStore extends ChangeNotifier {
   J state = {};
   bool ready = false;
   bool busy = false;
+  bool introSeen = true;
+
+  Future<void> finishIntro() async {
+    introSeen = true;
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setBool('introSeen', true);
+  }
 
   // ---------- session ----------
   String get role => s(me?['role']);
@@ -69,6 +82,11 @@ class AppStore extends ChangeNotifier {
 
   Future<void> init() async {
     await api.load();
+    try {
+      introSeen = (await SharedPreferences.getInstance()).getBool('introSeen') ?? false;
+    } catch (_) {
+      introSeen = true;
+    }
     try {
       await bootstrap();
     } catch (_) {

@@ -53,19 +53,151 @@ class FCard extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(R.card);
     final box = Container(
       width: double.infinity,
-      padding: EdgeInsets.all(pad),
       decoration: BoxDecoration(
-        color: dark ? C.ink : Colors.white,
+        color: dark ? null : Colors.white,
+        gradient: dark ? C.inkGrad : null,
+        borderRadius: radius,
         border: Border.all(color: dark ? const Color(0xFF3A3320) : C.line),
-        boxShadow: const [BoxShadow(color: Color(0x0F11110F), blurRadius: 18, offset: Offset(0, 6))],
+        boxShadow: [BoxShadow(color: (dark ? C.gold : C.ink).withValues(alpha: dark ? 0.12 : 0.07), blurRadius: 24, offset: const Offset(0, 10))],
       ),
-      foregroundDecoration: accent ? const BoxDecoration(border: Border(top: BorderSide(color: C.gold, width: 3))) : null,
-      child: child,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(children: [
+          if (dark) const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: OrbitPainter()))),
+          Padding(padding: EdgeInsets.all(pad), child: child),
+          if (accent) Positioned(left: 0, right: 0, top: 0, child: Container(height: 4, decoration: const BoxDecoration(gradient: C.goldGrad))),
+        ]),
+      ),
     );
-    return onTap == null ? box : InkWell(onTap: onTap, child: box);
+    return onTap == null ? box : Material(color: Colors.transparent, child: InkWell(borderRadius: radius, onTap: onTap, child: box));
   }
+}
+
+/// Soft gold rings that sit behind dark panels, like the website's hero.
+class OrbitPainter extends CustomPainter {
+  const OrbitPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = C.gold.withValues(alpha: 0.16);
+    final c = Offset(size.width * 1.02, -size.height * 0.05);
+    for (var i = 1; i <= 4; i++) {
+      canvas.drawCircle(c, size.shortestSide * (0.28 + i * 0.2), p);
+    }
+    canvas.drawCircle(Offset(size.width * 0.06, size.height * 1.05), size.shortestSide * 0.32, Paint()..color = C.gold.withValues(alpha: 0.07));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+/// A circular progress ring with a label in the middle.
+class ProgressRing extends StatelessWidget {
+  const ProgressRing({super.key, required this.value, this.size = 92, this.stroke = 9, this.label, this.sub, this.onDark = true});
+  final double value;
+  final double size, stroke;
+  final String? label, sub;
+  final bool onDark;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value.clamp(0, 1)),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (c, v, _) => SizedBox(
+          width: size,
+          height: size,
+          child: CustomPaint(
+            painter: _RingPainter(v, stroke, onDark),
+            child: Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(label ?? '${(v * 100).round()}%', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: onDark ? C.goldBright : C.ink, fontSize: size * 0.25)),
+                if (sub != null) Text(sub!, style: TextStyle(color: onDark ? const Color(0xFFA9A79D) : C.muted, fontSize: size * 0.115)),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.v, this.stroke, this.onDark);
+  final double v, stroke;
+  final bool onDark;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Rect.fromLTWH(stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
+    canvas.drawArc(r, 0, 6.2832, false, Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..color = onDark ? Colors.white12 : const Color(0xFFECE7D6));
+    final g = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..shader = const SweepGradient(startAngle: -1.5708, endAngle: 4.7124, colors: [Color(0xFFE9CF8C), Color(0xFFC9A04A), Color(0xFFE9CF8C)]).createShader(r);
+    canvas.drawArc(r, -1.5708, 6.2832 * v, false, g);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter old) => old.v != v || old.onDark != onDark;
+}
+
+/// Fades and slides a child in; give each list item a growing [index] for a staggered entrance.
+class FadeIn extends StatelessWidget {
+  const FadeIn({super.key, required this.child, this.index = 0});
+  final Widget child;
+  final int index;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: 380 + (index.clamp(0, 8)) * 70),
+        curve: Curves.easeOutCubic,
+        builder: (c, v, ch) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * 18), child: ch)),
+        child: child,
+      );
+}
+
+/// Gold gradient call-to-action button.
+class GoldButton extends StatelessWidget {
+  const GoldButton({super.key, required this.text, required this.onTap, this.icon, this.busy = false});
+  final String text;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final bool busy;
+  @override
+  Widget build(BuildContext context) => Opacity(
+        opacity: onTap == null ? 0.55 : 1,
+        child: Container(
+          decoration: BoxDecoration(gradient: C.goldGrad, borderRadius: BorderRadius.circular(R.btn), boxShadow: [BoxShadow(color: C.gold.withValues(alpha: 0.4), blurRadius: 18, offset: const Offset(0, 8))]),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(R.btn),
+              onTap: busy ? null : onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+                  if (busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: C.ink)) else if (icon != null) Icon(icon, size: 20, color: C.ink),
+                  if (busy || icon != null) const SizedBox(width: 8),
+                  Flexible(child: Text(text, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.ink, fontWeight: FontWeight.w800, letterSpacing: 0.8, fontSize: 14.5))),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// A rounded icon tile used in menus and lists.
+class IconTile extends StatelessWidget {
+  const IconTile(this.icon, {super.key, this.color = C.cream, this.fg = C.goldDark, this.size = 44});
+  final IconData icon;
+  final Color color, fg;
+  final double size;
+  @override
+  Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(size * 0.32)), child: Icon(icon, color: fg, size: size * 0.5));
 }
 
 class Heading extends StatelessWidget {
@@ -101,8 +233,8 @@ class TagChip extends StatelessWidget {
       _ => (const Color(0xFFEBE7D8), C.muted),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(2)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(R.chip)),
       child: Text(text, style: TextStyle(color: fg, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: .3)),
     );
   }
@@ -179,11 +311,7 @@ class NavRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 13),
           child: Row(children: [
-            Container(
-                width: 40,
-                height: 40,
-                color: C.cream,
-                child: Icon(icon, color: C.goldDark, size: 21)),
+            IconTile(icon, size: 42),
             const SizedBox(width: 14),
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -207,10 +335,59 @@ class Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = ListView(
-      padding: EdgeInsets.fromLTRB(pad, pad, pad, 28),
+      padding: EdgeInsets.fromLTRB(pad, pad, pad, 104),
       physics: const AlwaysScrollableScrollPhysics(),
       children: children,
     );
     return onRefresh == null ? list : RefreshIndicator(color: C.goldDark, onRefresh: onRefresh!, child: list);
+  }
+}
+
+/// '#e8eefe' -> Color (falls back to [fallback] if it cannot be read).
+Color hexColor(String h, [Color fallback = C.cream]) {
+  final t = h.replaceAll('#', '').trim();
+  if (t.length != 6) return fallback;
+  final v = int.tryParse(t, radix: 16);
+  return v == null ? fallback : Color(0xFF000000 | v);
+}
+
+/// A coloured track card with a large emoji, used on the home screen and in lists.
+class TrackCard extends StatelessWidget {
+  const TrackCard({super.key, required this.icon, required this.name, required this.meta, required this.color, this.onTap, this.width});
+  final String icon, name, meta, color;
+  final VoidCallback? onTap;
+  final double? width;
+  @override
+  Widget build(BuildContext context) {
+    final base = hexColor(color);
+    return SizedBox(
+      width: width,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(R.card),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [base, Color.lerp(base, Colors.white, 0.55)!]),
+              borderRadius: BorderRadius.circular(R.card),
+              border: Border.all(color: Colors.white, width: 2),
+              boxShadow: [BoxShadow(color: C.ink.withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 8))],
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(width: 52, height: 52, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(16)), child: Text(icon, style: const TextStyle(fontSize: 28))),
+              const Spacer(),
+              Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.2)),
+              const SizedBox(height: 6),
+              Row(children: [
+                Expanded(child: Text(meta, style: TextStyle(color: C.ink.withValues(alpha: 0.6), fontSize: 12.5))),
+                Container(width: 28, height: 28, decoration: const BoxDecoration(color: C.ink, shape: BoxShape.circle), child: const Icon(Icons.arrow_forward_rounded, size: 16, color: C.goldBright)),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 }

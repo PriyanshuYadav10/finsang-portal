@@ -136,8 +136,11 @@ class _QuizScreenState extends State<QuizScreen> {
         FCard(
           dark: true,
           child: Column(children: [
-            Text('$sc / ${qs.length}', style: Theme.of(context).textTheme.headlineLarge?.copyWith(color: C.goldBright)),
-            Text('$pct% · ${pct >= 60 ? 'Well done!' : 'Keep practising'}', style: const TextStyle(color: Colors.white70)),
+            Text(pct >= 80 ? '🏆' : pct >= 60 ? '🎉' : '💪', style: const TextStyle(fontSize: 40)),
+            const Gap(8),
+            ProgressRing(value: pct / 100, size: 130, stroke: 11, label: '$sc/${qs.length}', sub: '$pct%'),
+            const Gap(10),
+            Text(pct >= 80 ? 'Outstanding!' : pct >= 60 ? 'Well done!' : 'Keep practising', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
             if (saving) const Padding(padding: EdgeInsets.only(top: 8), child: Text('Saving…', style: TextStyle(color: Colors.white54))),
           ]),
         ),

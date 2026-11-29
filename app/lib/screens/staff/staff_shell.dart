@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/store.dart';
 import '../../widgets/common.dart';
+import '../../widgets/nav.dart';
 import 'people_screen.dart';
 import 'reviews_screen.dart';
 import 'staff_more.dart';
@@ -24,10 +25,10 @@ class _StaffShellState extends State<StaffShell> {
     final canPeople = st.can('students');
     final canReview = st.can('assessments') || st.can('assignments');
     final tabs = <(String, IconData, Widget)>[
-      ('Overview', Icons.dashboard_outlined, const StaffOverview()),
-      if (canPeople) (st.isTeacher ? 'Students' : 'People', Icons.groups_outlined, const PeopleScreen()),
-      if (canReview) ('Reviews', Icons.rate_review_outlined, const ReviewsScreen()),
-      ('More', Icons.menu, const StaffMore()),
+      ('Overview', Icons.dashboard_rounded, const StaffOverview()),
+      if (canPeople) (st.isTeacher ? 'Students' : 'People', Icons.groups_rounded, const PeopleScreen()),
+      if (canReview) ('Reviews', Icons.rate_review_rounded, const ReviewsScreen()),
+      ('More', Icons.grid_view_rounded, const StaffMore()),
     ];
     if (tab >= tabs.length) tab = 0;
     final roleName = switch (st.role) { 'admin' => 'Admin', 'hr' => 'HR', _ => 'Teacher' };
@@ -38,10 +39,11 @@ class _StaffShellState extends State<StaffShell> {
         actions: [Padding(padding: const EdgeInsets.only(right: 14), child: Center(child: TagChip(roleName, kind: 'a')))],
       ),
       body: IndexedStack(index: tab, children: [for (final t in tabs) t.$3]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: [for (final t in tabs) NavigationDestination(icon: Icon(t.$2), label: t.$1)],
+      extendBody: true,
+      bottomNavigationBar: FloatingNav(
+        index: tab,
+        onTap: (i) => setState(() => tab = i),
+        items: [for (final t in tabs) NavItem(t.$2, t.$1)],
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../auth/login_screen.dart';
+import '../../widgets/nav.dart';
 import 'apply_screen.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
@@ -33,15 +34,11 @@ class _PublicShellState extends State<PublicShell> {
         ],
       ),
       body: IndexedStack(index: tab, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: go,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school), label: 'Programs'),
-          NavigationDestination(icon: Icon(Icons.edit_note_outlined), selectedIcon: Icon(Icons.edit_note), label: 'Apply'),
-          NavigationDestination(icon: Icon(Icons.menu), label: 'More'),
-        ],
+      extendBody: true,
+      bottomNavigationBar: FloatingNav(
+        index: tab,
+        onTap: go,
+        items: const [NavItem(Icons.home_rounded, 'Home'), NavItem(Icons.school_rounded, 'Programs'), NavItem(Icons.edit_note_rounded, 'Apply'), NavItem(Icons.grid_view_rounded, 'More')],
       ),
     );
   }

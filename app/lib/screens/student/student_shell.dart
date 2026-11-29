@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/store.dart';
 import '../../widgets/common.dart';
+import '../../widgets/nav.dart';
 import 'learn_screen.dart';
 import 'practice_screen.dart';
 import 'student_home.dart';
@@ -30,17 +31,15 @@ class _StudentShellState extends State<StudentShell> {
         title: Row(children: [const Logo(size: 32), const SizedBox(width: 10), Text(titles[tab])]),
       ),
       body: IndexedStack(index: tab, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: go,
-        destinations: [
-          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          const NavigationDestination(icon: Icon(Icons.play_circle_outline), selectedIcon: Icon(Icons.play_circle), label: 'Learn'),
-          NavigationDestination(
-              icon: Badge(isLabelVisible: pending > 0, label: Text('$pending'), child: const Icon(Icons.edit_note_outlined)),
-              selectedIcon: const Icon(Icons.edit_note),
-              label: 'Practice'),
-          const NavigationDestination(icon: Icon(Icons.menu), label: 'More'),
+      extendBody: true,
+      bottomNavigationBar: FloatingNav(
+        index: tab,
+        onTap: go,
+        items: [
+          const NavItem(Icons.home_rounded, 'Home'),
+          const NavItem(Icons.play_circle_rounded, 'Learn'),
+          NavItem(Icons.edit_note_rounded, 'Practice', badge: pending),
+          const NavItem(Icons.grid_view_rounded, 'More'),
         ],
       ),
     );

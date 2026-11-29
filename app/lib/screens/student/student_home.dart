@@ -54,32 +54,61 @@ class StudentHome extends StatelessWidget {
           ]),
         ),
       if (!profile.complete) const Gap(14),
-      FCard(
-        dark: true,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${greeting().toUpperCase()}', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: 2)),
-          const Gap(6),
-          Text('$name 👋', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white)),
-          Text(st.pname(pid), style: const TextStyle(color: Color(0xFFBDBAB0))),
-          const Gap(16),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('OVERALL PROGRESS', style: TextStyle(color: Color(0xFFA9A79D), fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w700)),
-            Text('$prog%', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: C.goldBright)),
-          ]),
-          const Gap(8),
-          ProgressBar(prog / 100, onDark: true),
-          const Gap(6),
-          Text('$done of ${vids.length} lessons completed', style: const TextStyle(color: Color(0xFFA9A79D), fontSize: 12.5)),
-          const Gap(14),
-          if (next != null)
-            FilledButton.icon(
-              onPressed: () => pushPage(context, LessonScreen(pid: pid, lessonId: s(next['id']))),
-              icon: const Icon(Icons.play_arrow),
-              label: Text('CONTINUE: ${s(next['title']).toUpperCase()}', maxLines: 1, overflow: TextOverflow.ellipsis),
-            )
-          else if (vids.isNotEmpty)
-            const Text('🎉 You have completed every lesson.', style: TextStyle(color: C.goldBright, fontWeight: FontWeight.w700)),
+      FadeIn(
+        child: Row(children: [
+          Container(
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(gradient: C.goldGrad, borderRadius: BorderRadius.circular(18)),
+            child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: C.ink)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(greeting().toUpperCase(), style: const TextStyle(color: C.goldDark, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1.8)),
+              Text('$name 👋', style: Theme.of(context).textTheme.headlineSmall),
+            ]),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(color: C.ink, borderRadius: BorderRadius.circular(20)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.auto_awesome_rounded, size: 15, color: C.goldBright),
+              const SizedBox(width: 6),
+              Text(levelOf(prog), style: const TextStyle(color: C.goldBright, fontWeight: FontWeight.w800, fontSize: 12.5)),
+            ]),
+          ),
         ]),
+      ),
+      const Gap(16),
+      FadeIn(
+        index: 1,
+        child: FCard(
+          dark: true,
+          pad: 20,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('YOUR JOURNEY', style: TextStyle(color: C.gold, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1.8)),
+                  const Gap(6),
+                  Text(st.pname(pid), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, height: 1.2)),
+                  const Gap(8),
+                  Text('$done of ${vids.length} lessons done', style: const TextStyle(color: Color(0xFFA9A79D), fontSize: 13)),
+                  const Gap(2),
+                  Text('${vids.length - done} to go', style: const TextStyle(color: Color(0xFFA9A79D), fontSize: 13)),
+                ]),
+              ),
+              ProgressRing(value: prog / 100, size: 104, sub: 'complete'),
+            ]),
+            const Gap(16),
+            if (next != null)
+              GoldButton(text: 'CONTINUE: ${s(next['title'])}'.toUpperCase(), icon: Icons.play_arrow_rounded, onTap: () => pushPage(context, LessonScreen(pid: pid, lessonId: s(next['id']))))
+            else if (vids.isNotEmpty)
+              const Text('🎉 You have completed every lesson.', style: TextStyle(color: C.goldBright, fontWeight: FontWeight.w700)),
+          ]),
+        ),
       ),
       const Gap(14),
       const CheckinCard(),
