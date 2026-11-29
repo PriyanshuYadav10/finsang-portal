@@ -146,4 +146,7 @@ FS.JOBS = [
  {id:'J7',title:'Program Associate (Placement Cell)',company:'Finsang India Digital Solution',org:'finsang',type:'Job',loc:'Delhi NCR',prog:'any',min:70,desc:'Support learner onboarding and operations for future program batches.',elig:['Any completed program','Strong communication skills']}
 ];
 FS.PAPERS = [['Sample Question Paper 1 (Foundation)','Sample Paper',25,45],['Sample Question Paper 2 (Intermediate)','Sample Paper',30,60],['Previous Assessment Paper 1','Previous Paper',20,40],['Previous Assessment Paper 2','Previous Paper',25,50],['Full-Length Mock Test','Mock Test',50,90]];
+/* Full course content for the Banking & Finance and E-commerce tracks (see seed-content.js) */
+const CONTENT=require('./seed-content');
+FS.PROGRAMS=FS.PROGRAMS.map(p=>CONTENT[p.id]?Object.assign({},p,CONTENT[p.id]):p);
 module.exports=FS;

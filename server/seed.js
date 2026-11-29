@@ -13,7 +13,9 @@ function convertProgram(p, i) {
     ...rest, order: i, published: true,
     modules: modules.map((m, mi) => ({
       id: `${p.id}-M${mi}`, title: m[0],
-      videos: m[1].map((t, vi) => ({ id: `${p.id}-${mi}-${vi}`, title: t, url: '', dur: 8 + ((mi * 5 + vi * 7) % 14), desc: '' })),
+      videos: m[1].map((t, vi) => (Array.isArray(t)
+        ? { id: `${p.id}-${mi}-${vi}`, title: t[0], url: '', dur: t[2] || 10, desc: t[1] || '' }
+        : { id: `${p.id}-${mi}-${vi}`, title: t, url: '', dur: 8 + ((mi * 5 + vi * 7) % 14), desc: '' })),
       docs: m[2].map((d, di) => ({ id: `${p.id}-D${mi}-${di}`, title: d[0], type: d[1], fileId: '', url: '' }))
     })),
     assignments: assignments.map((a, i2) => ({ id: `${p.id}-A${i2}`, title: a[0], desc: a[1], due: day(a[2]), marks: a[3] })),
@@ -45,7 +47,18 @@ function seedBase() {
   if (mig.v < 3) { // v3: add any starter program that is missing (e.g. the Entrepreneurship track) without touching existing ones
     SD.PROGRAMS.forEach((p, i) => { if (!store.get('programs', p.id)) store.put('programs', p.id, convertProgram(p, store.count('programs'))); });
   }
-  if (mig.v < 3) store.put('settings', 'migrations', { id: 'migrations', v: 3 });
+  if (mig.v < 4) { // v4: full course content for the Banking & Finance and E-commerce tracks (skipped for a track where an admin already uploaded files)
+    for (const id of ['sales-business-development', 'ecommerce-management']) {
+      const old = store.get('programs', id), sp = SD.PROGRAMS.find((x) => x.id === id);
+      if (!old || !sp) continue;
+      const hasFiles = (old.modules || []).some((m) => (m.videos || []).some((v) => v.fileId) || (m.docs || []).some((d) => d.fileId));
+      if (hasFiles) continue;
+      const nw = convertProgram(sp, old.order || 0);
+      const hasSubs = store.all('submissions').some((x) => x.pid === id);
+      store.put('programs', id, { ...nw, order: old.order, published: old.published !== false, mentor: old.mentor || '', assignments: hasSubs ? old.assignments : nw.assignments });
+    }
+  }
+  if (mig.v < 4) store.put('settings', 'migrations', { id: 'migrations', v: 4 });
   if (users.countRole('admin') === 0) {
     const email = (process.env.ADMIN_EMAIL || 'admin@finsang.local').toLowerCase();
     const pw = process.env.ADMIN_PASSWORD || 'ChangeMe123!';

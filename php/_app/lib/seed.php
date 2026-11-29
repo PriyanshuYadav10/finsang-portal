@@ -7,7 +7,7 @@ function seed_base(string $adminEmail, string $adminPass, string $adminName = 'A
   if (store::count('programs') === 0) foreach ($base['programs'] as $p) store::put('programs', $p['id'], $p);
   if (!store::get('settings', 'site')) store::put('settings', 'site', ['id' => 'site', 'fee' => 19999, 'mrp' => 35000, 'email' => 'info@finsang.in', 'phone' => '+91 9929760623', 'address' => 'Finsang India Digital Solution Pvt. Ltd., Jaipur, Rajasthan', 'applicationsOpen' => true]);
   if (!store::get('settings', 'criteria')) store::put('settings', 'criteria', ['id' => 'criteria', 'progress' => 80, 'score' => 60, 'attendance' => 75]);
-  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 3]);
+  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 4]);
   if (users::countRole('admin') === 0) users::create(strtolower($adminEmail), $adminName, 'admin', [], hash_password($adminPass));
 }
 
@@ -15,10 +15,28 @@ function seed_base(string $adminEmail, string $adminPass, string $adminName = 'A
    Entrepreneurship track) without touching programs that already exist, so admin edits are never overwritten. */
 function run_migrations(): void {
   $m = store::get('settings', 'migrations');
-  if ($m && (int)($m['v'] ?? 0) >= 3) return;
+  $v = (int)($m['v'] ?? 0);
+  if ($m && $v >= 4) return;
   $base = jdec(file_get_contents(dirname(__DIR__) . '/seed/base.json'));
-  foreach ($base['programs'] as $p) if (!store::get('programs', $p['id'])) { $p['order'] = store::count('programs'); store::put('programs', $p['id'], $p); }
-  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 3]);
+  if ($m && $v < 3) foreach ($base['programs'] as $p) if (!store::get('programs', $p['id'])) { $p['order'] = store::count('programs'); store::put('programs', $p['id'], $p); }
+  /* v4: full course content for the Banking & Finance and E-commerce tracks. Skipped for a track where an admin already uploaded files. */
+  if ($m) foreach (['sales-business-development', 'ecommerce-management'] as $id) {
+    $old = store::get('programs', $id); $new = null;
+    foreach ($base['programs'] as $p) if ($p['id'] === $id) $new = $p;
+    if (!$old || !$new) continue;
+    $hasFiles = false;
+    foreach (($old['modules'] ?? []) as $mod) {
+      foreach (($mod['videos'] ?? []) as $vd) if (!empty($vd['fileId'])) $hasFiles = true;
+      foreach (($mod['docs'] ?? []) as $dc) if (!empty($dc['fileId'])) $hasFiles = true;
+    }
+    if ($hasFiles) continue;
+    $hasSubs = false;
+    foreach (store::all('submissions') as $sb) if (($sb['pid'] ?? '') === $id) { $hasSubs = true; break; }
+    $new['order'] = $old['order'] ?? 0; $new['published'] = ($old['published'] ?? true) !== false; $new['mentor'] = $old['mentor'] ?? '';
+    if ($hasSubs) $new['assignments'] = $old['assignments'] ?? $new['assignments'];
+    store::put('programs', $id, $new);
+  }
+  store::put('settings', 'migrations', ['id' => 'migrations', 'v' => 4]);
 }
 
 function seed_demo(): void {
