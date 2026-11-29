@@ -5,23 +5,23 @@ const { store, q } = require('./db');
 const DOC_TYPES = ['ID proof', 'Photograph', '10th marksheet', '12th marksheet', 'Graduation / diploma marksheet', 'Resume / CV', 'Other document'];
 
 const COLLS = ['programs', 'students', 'applications', 'submissions', 'results', 'certs', 'jobApps', 'interviews',
-  'attendanceLog', 'jobs', 'announcements', 'employers', 'messages', 'documents'];
+  'attendanceLog', 'jobs', 'announcements', 'employers', 'messages', 'documents', 'checkins'];
 
 /* ---------- staff roles and per-user access ----------
    admin: everything. hr: the admin console, limited to the sections the admin ticked. trainer (shown as Teacher): the mentor
    panel, limited to the ticked sections and assigned programs. student: own data only. */
 const SECTIONS = {
-  hr: ['students', 'programs', 'assessments', 'certificates', 'placement', 'announcements', 'inbox', 'website', 'reports', 'settings'],
+  hr: ['students', 'programs', 'assessments', 'certificates', 'placement', 'announcements', 'inbox', 'attendance', 'website', 'reports', 'settings'],
   trainer: ['students', 'content', 'assignments', 'assessments', 'attendance']
 };
-const DEFAULT_PERMS = { hr: ['students', 'placement', 'announcements', 'inbox', 'reports'], trainer: SECTIONS.trainer.slice() };
+const DEFAULT_PERMS = { hr: ['students', 'placement', 'announcements', 'inbox', 'attendance', 'reports'], trainer: SECTIONS.trainer.slice() };
 const ROLES = ['admin', 'hr', 'trainer', 'student'];
 const cleanPerms = (role, v) => (SECTIONS[role] && Array.isArray(v) ? SECTIONS[role].filter((k) => v.includes(k)) : null);
 const effPerms = (u) => (!u ? [] : u.role === 'admin' ? ['*'] : (SECTIONS[u.role] ? (Array.isArray(u.perms) ? cleanPerms(u.role, u.perms) : DEFAULT_PERMS[u.role]) : []));
 const can = (u, k) => { const p = effPerms(u); return p.includes('*') || p.includes(k); };
 /* which console section controls each collection (hr) */
 const COLL_PERM = { students: 'students', applications: 'students', documents: 'students', attendanceLog: 'students', submissions: 'assessments', results: 'assessments',
-  certs: 'certificates', jobs: 'placement', jobApps: 'placement', interviews: 'placement', employers: 'placement', announcements: 'announcements', messages: 'inbox', programs: 'programs' };
+  certs: 'certificates', jobs: 'placement', jobApps: 'placement', interviews: 'placement', employers: 'placement', announcements: 'announcements', messages: 'inbox', programs: 'programs', checkins: 'attendance' };
 const hrCan = (u, coll, write) => can(u, COLL_PERM[coll]) || (!write && (can(u, 'reports') || ['programs', 'jobs', 'announcements'].includes(coll)));
 
 class Deny extends Error {}
@@ -45,12 +45,13 @@ function canRead(user, coll, d) {
     if (coll === 'submissions') return inProg(user, d.pid) && (can(user, 'assignments') || can(user, 'assessments'));
     if (coll === 'results') return inProg(user, d.pid) && can(user, 'assessments');
     if (coll === 'attendanceLog') return inProg(user, d.pid) && can(user, 'attendance');
+    if (coll === 'checkins') return d.email === user.email || (inProg(user, d.pid) && can(user, 'attendance'));
     return false;
   }
   // student
   if (coll === 'programs') return d.published !== false;
   if (['jobs', 'announcements'].includes(coll)) return true;
-  if (['students', 'submissions', 'results', 'jobApps', 'interviews', 'certs', 'documents'].includes(coll)) return d.email === user.email;
+  if (['students', 'submissions', 'results', 'jobApps', 'interviews', 'certs', 'documents', 'checkins'].includes(coll)) return d.email === user.email;
   return false;
 }
 function outbound(coll, d) {
@@ -233,7 +234,7 @@ function validateDelete(user, coll, od) {
   }
   if (coll === 'students') deny('Delete students from the Students page.');
   if (coll === 'applications' || coll === 'jobs' || coll === 'announcements' || coll === 'messages' || coll === 'employers' ||
-      coll === 'certs' || coll === 'documents' || coll === 'jobApps' || coll === 'interviews' || coll === 'submissions' || coll === 'results' || coll === 'attendanceLog' || coll === 'programs') return;
+      coll === 'certs' || coll === 'documents' || coll === 'jobApps' || coll === 'interviews' || coll === 'submissions' || coll === 'results' || coll === 'attendanceLog' || coll === 'programs' || coll === 'checkins') return;
   deny('Not allowed.');
 }
 

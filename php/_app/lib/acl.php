@@ -4,7 +4,7 @@
 require_once __DIR__ . '/db.php';
 
 const COLLS = ['programs', 'students', 'applications', 'submissions', 'results', 'certs', 'jobApps', 'interviews',
-  'attendanceLog', 'jobs', 'announcements', 'employers', 'messages', 'documents'];
+  'attendanceLog', 'jobs', 'announcements', 'employers', 'messages', 'documents', 'checkins'];
 const DOC_TYPES = ['ID proof', 'Photograph', '10th marksheet', '12th marksheet', 'Graduation / diploma marksheet', 'Resume / CV', 'Other document'];
 
 function in_prog(array $u, $pid): bool { return in_array($pid, arr($u['programs'] ?? []), true); }
@@ -12,10 +12,10 @@ function student_of(string $email): ?array { foreach (store::all('students') as 
 function get_s(array $d, string $k) { return $d[$k] ?? null; }
 
 /* staff roles and per-user access: admin = everything; hr = admin console limited to ticked sections; trainer = mentor panel limited to ticked sections */
-const SECTIONS = ['hr' => ['students', 'programs', 'assessments', 'certificates', 'placement', 'announcements', 'inbox', 'website', 'reports', 'settings'], 'trainer' => ['students', 'content', 'assignments', 'assessments', 'attendance']];
-const DEFAULT_PERMS = ['hr' => ['students', 'placement', 'announcements', 'inbox', 'reports'], 'trainer' => ['students', 'content', 'assignments', 'assessments', 'attendance']];
+const SECTIONS = ['hr' => ['students', 'programs', 'assessments', 'certificates', 'placement', 'announcements', 'inbox', 'attendance', 'website', 'reports', 'settings'], 'trainer' => ['students', 'content', 'assignments', 'assessments', 'attendance']];
+const DEFAULT_PERMS = ['hr' => ['students', 'placement', 'announcements', 'inbox', 'attendance', 'reports'], 'trainer' => ['students', 'content', 'assignments', 'assessments', 'attendance']];
 const COLL_PERM = ['students' => 'students', 'applications' => 'students', 'documents' => 'students', 'attendanceLog' => 'students', 'submissions' => 'assessments', 'results' => 'assessments',
-  'certs' => 'certificates', 'jobs' => 'placement', 'jobApps' => 'placement', 'interviews' => 'placement', 'employers' => 'placement', 'announcements' => 'announcements', 'messages' => 'inbox', 'programs' => 'programs'];
+  'certs' => 'certificates', 'jobs' => 'placement', 'jobApps' => 'placement', 'interviews' => 'placement', 'employers' => 'placement', 'announcements' => 'announcements', 'messages' => 'inbox', 'programs' => 'programs', 'checkins' => 'attendance'];
 function clean_perms(string $role, $v): ?array { return (isset(SECTIONS[$role]) && is_array($v)) ? array_values(array_filter(SECTIONS[$role], fn($k) => in_array($k, $v, true))) : null; }
 function eff_perms(?array $u): array {
   if (!$u) return [];
@@ -38,11 +38,12 @@ function can_read(?array $user, string $coll, array $d): bool {
     if ($coll === 'submissions') return in_prog($user, $d['pid'] ?? null) && (can_perm($user, 'assignments') || can_perm($user, 'assessments'));
     if ($coll === 'results') return in_prog($user, $d['pid'] ?? null) && can_perm($user, 'assessments');
     if ($coll === 'attendanceLog') return in_prog($user, $d['pid'] ?? null) && can_perm($user, 'attendance');
+    if ($coll === 'checkins') return ($d['email'] ?? null) === $user['email'] || (in_prog($user, $d['pid'] ?? null) && can_perm($user, 'attendance'));
     return false;
   }
   if ($coll === 'programs') return ($d['published'] ?? true) !== false;
   if (in_array($coll, ['jobs', 'announcements'], true)) return true;
-  if (in_array($coll, ['students', 'submissions', 'results', 'jobApps', 'interviews', 'certs', 'documents'], true)) return ($d['email'] ?? null) === $user['email'];
+  if (in_array($coll, ['students', 'submissions', 'results', 'jobApps', 'interviews', 'certs', 'documents', 'checkins'], true)) return ($d['email'] ?? null) === $user['email'];
   return false;
 }
 function outbound(string $coll, array $d): array {
@@ -264,7 +265,7 @@ function validate_delete(array $user, string $coll, ?array $od): void {
   if ($user['role'] === 'hr' ? !hr_can($user, $coll, true) : $user['role'] !== 'admin') deny('Only admins can delete records.');
   if ($coll === 'programs') foreach (store::all('students') as $s) if (($s['program'] ?? null) === $od['id']) deny('Cannot delete a program that has enrolled students. Move them first or unpublish it.');
   if ($coll === 'students') deny('Delete students from the Students page.');
-  if (in_array($coll, ['applications', 'jobs', 'announcements', 'messages', 'employers', 'certs', 'documents', 'jobApps', 'interviews', 'submissions', 'results', 'attendanceLog', 'programs'], true)) return;
+  if (in_array($coll, ['applications', 'jobs', 'announcements', 'messages', 'employers', 'certs', 'documents', 'jobApps', 'interviews', 'submissions', 'results', 'attendanceLog', 'programs', 'checkins'], true)) return;
   deny('Not allowed.');
 }
 

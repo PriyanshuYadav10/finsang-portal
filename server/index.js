@@ -232,11 +232,48 @@ app.post('/api/sync', A.requireUser, wrap((req, res) => {
       if (b.criteria) store.put('settings', 'criteria', { id: 'criteria', progress: acl.clamp(+b.criteria.progress || 0), score: acl.clamp(+b.criteria.score || 0), attendance: acl.clamp(+b.criteria.attendance || 0) });
       if (b.site) {
         const s = b.site, fee = Math.max(0, Math.round(+s.fee || 0));
-        store.put('settings', 'site', { id: 'site', fee, email: str(s.email, 200), phone: str(s.phone, 60), address: str(s.address, 400), applicationsOpen: !!s.applicationsOpen, mrp: s.mrp === undefined ? (store.get('settings', 'site') || {}).mrp : Math.max(0, Math.round(+s.mrp || 0)) });
+        store.put('settings', 'site', { id: 'site', fee, email: str(s.email, 200), phone: str(s.phone, 60), address: str(s.address, 400), applicationsOpen: !!s.applicationsOpen, ...attSettings(s), mrp: s.mrp === undefined ? (store.get('settings', 'site') || {}).mrp : Math.max(0, Math.round(+s.mrp || 0)) });
       }
     }
   });
   res.json({ ok: true });
+}));
+/* attendance centre: latitude, longitude and the allowed radius in metres (default 100) */
+const attSettings = (s) => {
+  const old = store.get('settings', 'site') || {};
+  const lat = s.attLat === undefined ? old.attLat : (s.attLat === null || s.attLat === '' ? null : +s.attLat);
+  const lng = s.attLng === undefined ? old.attLng : (s.attLng === null || s.attLng === '' ? null : +s.attLng);
+  const ok = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  const rad = s.attRadius === undefined ? old.attRadius : +s.attRadius;
+  return { attLat: ok ? lat : null, attLng: ok ? lng : null, attRadius: Number.isFinite(rad) ? Math.max(20, Math.min(1000, Math.round(rad))) : 100, attName: s.attName === undefined ? (old.attName || '') : str(s.attName, 120) };
+};
+const metres = (a1, o1, a2, o2) => { const R = 6371000, r = (x) => x * Math.PI / 180, dA = r(a2 - a1), dO = r(o2 - o1);
+  const h = Math.sin(dA / 2) ** 2 + Math.cos(r(a1)) * Math.cos(r(a2)) * Math.sin(dO / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const istDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+/* check in / check out: the server measures the distance to the centre, so the browser cannot cheat the radius rule */
+app.post('/api/checkin', A.requireUser, A.limit('checkin', 30, 600000), wrap((req, res) => {
+  const u = req.user, site = store.get('settings', 'site') || {}, b = req.body || {};
+  const act = b.action === 'out' ? 'out' : b.action === 'in' ? 'in' : '';
+  if (!act) throw new acl.Deny('Choose check in or check out.');
+  if (!Number.isFinite(site.attLat) || !Number.isFinite(site.attLng)) return res.status(400).json({ error: 'The attendance location is not set yet. Please ask the admin to set it in Settings.' });
+  const lat = +b.lat, lng = +b.lng, acc = +b.accuracy || 0;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return res.status(400).json({ error: 'We could not read your location. Allow location access and try again.' });
+  if (acc > 200) return res.status(400).json({ error: 'Your GPS signal is too weak (accuracy about ' + Math.round(acc) + ' m). Move to an open area and try again.' });
+  const rad = site.attRadius || 100, dist = Math.round(metres(lat, lng, site.attLat, site.attLng));
+  if (dist > rad) return res.status(403).json({ error: 'You are about ' + dist + ' m from ' + (site.attName || 'the centre') + '. Move within ' + rad + ' m to ' + (act === 'in' ? 'check in' : 'check out') + '.', dist, radius: rad });
+  const date = istDay(), id = u.email + '|' + date, now = new Date().toISOString();
+  const old = store.get('checkins', id), stu = u.role === 'student' ? studentRec(u.email) : null;
+  let rec;
+  if (act === 'in') {
+    if (old && old.inAt) throw new acl.Deny('You already checked in today at ' + new Date(old.inAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) + '.');
+    rec = { id, email: u.email, name: u.name, role: u.role, pid: stu ? stu.program : '', date, inAt: now, inDist: dist, outAt: '', outDist: null };
+  } else {
+    if (!old || !old.inAt) throw new acl.Deny('Check in first, then check out.');
+    if (old.outAt) throw new acl.Deny('You already checked out today.');
+    rec = { ...old, outAt: now, outDist: dist };
+  }
+  store.put('checkins', id, rec);
+  res.json({ rec, dist });
 }));
 const studentRec = (email) => store.all('students').find((s) => s.email === email);
 

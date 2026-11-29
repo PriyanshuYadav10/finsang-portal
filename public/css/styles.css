@@ -1216,3 +1216,10 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 .ptn>.card{min-width:0;flex:none;height:100%;padding:22px 20px}
 @media(max-width:1100px){.ptn{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.ptn{grid-template-columns:1fr}}
+
+/* attendance card */
+.ci-c{margin-bottom:18px;padding:18px 20px;border-left:4px solid var(--gold)}
+.ci-h{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.ci-h b{font-size:1.05rem;margin-right:8px}.ci-h p{margin:6px 0 0;font-size:.9rem;color:var(--mut)}
+.ci-h .btn{min-width:170px}.ci-m{min-height:1.2em;font-weight:600}.ci-m.bad{color:#b3261e}
+.ci-l{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:.82rem;color:var(--mut)}.ci-l b{color:var(--ink)}
+.att-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.att-g{grid-template-columns:1fr}}

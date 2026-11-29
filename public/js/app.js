@@ -6,7 +6,7 @@ const $app=()=>document.getElementById('app');
 const PUB=[['#/','Home'],['#/programs','Programs'],['#/about','About'],['#/partners','Partners'],['#/contact','Contact'],['#/faq','FAQ']];
 FS.NAV={
  student:[['dashboard','🏠','Dashboard'],['profile','👤','My Profile'],['programs','🎓','My Programs'],['materials','📚','Learning Materials'],['videos','▶️','Video Learning'],['assessments','📝','Papers & Assessments'],['assignments','📤','Assignments'],['announcements','🔔','Announcements'],['certificates','🏅','Certificates'],['placement','💼','Placement']],
- admin:[['overview','📊','Overview'],['students','👥','Students & Applications'],['programs','🎓','Programs'],['content','🗂️','Learning Content'],['assessments','📝','Assessments'],['certificates','🏅','Certificates'],['placement','💼','Placement'],['announcements','📣','Announcements'],['staff','🏫','Staff & Roles'],['inbox','✉️','Messages'],['website','🌐','Website Content'],['reports','📈','Reports & Analytics'],['settings','⚙️','Settings']],
+ admin:[['overview','📊','Overview'],['students','👥','Students & Applications'],['programs','🎓','Programs'],['content','🗂️','Learning Content'],['assessments','📝','Assessments'],['certificates','🏅','Certificates'],['placement','💼','Placement'],['announcements','📣','Announcements'],['staff','🏫','Staff & Roles'],['inbox','✉️','Messages'],['attendance','🕘','Attendance'],['website','🌐','Website Content'],['reports','📈','Reports & Analytics'],['settings','⚙️','Settings']],
  trainer:[['overview','🏠','Overview'],['students','👥','My Students'],['content','🗂️','Study Materials & Videos'],['assignments','📤','Assignments & Reviews'],['assessments','📝','Assessments'],['attendance','🗓️','Attendance']]
 };
 FS.logo=()=>`<a href="#/" class="logo"><img src="img/logo.png" alt="Finsang"></a>`;
@@ -40,12 +40,12 @@ function footer(){const S=FS.state.site||{},org=String(FS.ORGS.finsang.name).rep
 
 /* ---------- Portal shell (student / trainer / admin) ---------- */
 FS.NAVG={student:[['Learn',['dashboard','profile','programs','materials','videos']],['Practice',['assessments','assignments']],['Stay updated',['announcements','certificates','placement']]],
- admin:[['Overview',['overview']],['People',['students','staff','inbox']],['Learning',['programs','content','assessments']],['Outcomes',['certificates','placement','announcements']],['Website',['website']],['Insights',['reports','settings']]],
+ admin:[['Overview',['overview']],['People',['students','attendance','staff','inbox']],['Learning',['programs','content','assessments']],['Outcomes',['certificates','placement','announcements']],['Website',['website']],['Insights',['reports','settings']]],
  trainer:[['Teach',['overview','students','content']],['Evaluate',['assignments','assessments','attendance']]]};
 FS.ROLE={student:'Student Portal',trainer:'Teacher Panel',admin:'Admin Console',hr:'HR Console'};
 /* staff access: the panel an account uses, and which pages its role may open */
 FS.panel=r=>r==='hr'?'admin':r;
-FS.PAGEPERM={admin:{students:'students',programs:'programs',content:'programs',assessments:'assessments',certificates:'certificates',placement:'placement',announcements:'announcements',inbox:'inbox',reports:'reports',settings:'settings',website:'website'},
+FS.PAGEPERM={admin:{students:'students',programs:'programs',content:'programs',assessments:'assessments',certificates:'certificates',placement:'placement',announcements:'announcements',inbox:'inbox',attendance:'attendance',reports:'reports',settings:'settings',website:'website'},
  trainer:{students:'students',content:'content',assignments:'assignments',assessments:'assessments',attendance:'attendance'}};
 FS.canPage=(panel,pg)=>{const u=FS.user();if(!u||panel==='student'||u.role==='admin'||pg==='overview')return true;
  if(pg==='staff')return false;const k=(FS.PAGEPERM[panel]||{})[pg];const p=u.perms||[];return !!k&&(p.includes('*')||p.includes(k))};
@@ -84,7 +84,7 @@ FS.mountPortal=(role,page,title,html)=>{
     <div class="drop" id="np"><div class="dh"><b>Notifications</b><span class="hint">${unreadN} item${unreadN===1?'':'s'}</span></div>${notes.map(n=>`<a class="di" href="${n[3]}"><i>${n[0]}</i><div><b>${E(n[1])}</b>${n[2]?`<small>${E(n[2])}</small>`:''}</div>${n[4]?`<time>${FS.fmt(n[4])}</time>`:''}</a>`).join('')||'<div class="empty" style="padding:26px">You are all caught up ✨</div>'}</div></div>
    <div class="tb-wrap"><button class="avatar" onclick="A.drop('um',event)" aria-label="Account">${E(initials(u.name))}</button>
     <div class="drop sm" id="um"><div class="dh"><div><b>${E(u.name)}</b><small>${E(u.email)}</small></div></div><a class="di" href="#/"><i>🌐</i><div><b>Public website</b></div></a><a class="di" href="#" onclick="A.pwForm();return false"><i>🔑</i><div><b>Change password</b></div></a><a class="di" href="#" onclick="A.logout();return false"><i>🚪</i><div><b>Log out</b></div></a></div></div></div></div>
-  ${role==='student'&&page!=='profile'?FS.profileBar():''}<div class="pbody view">${html}</div></div></div>`;
+  ${role==='student'&&page!=='profile'?FS.profileBar():''}<div class="pbody view">${(page==='dashboard'||page==='overview')?FS.checkinCard():''}${html}</div></div></div>`;
   FS.polish();
 };
 FS.profileBar=()=>{const me=FS.studentRec(FS.user().email);if(!me)return'';let hid=false;try{hid=sessionStorage.getItem('fs_pbar')==='1'}catch(e){}
@@ -185,3 +185,25 @@ FS.eyes=(root)=>(root||document).querySelectorAll('input[type=password]:not([dat
  b.onclick=()=>{const show=i.type==='password';i.type=show?'text':'password';b.innerHTML=ico(show);b.setAttribute('aria-label',show?'Hide password':'Show password');b.title=show?'Hide password':'Show password'};
  w.appendChild(b)});
 new MutationObserver(()=>FS.eyes()).observe(document.documentElement,{childList:true,subtree:true});
+
+/* ---- attendance: check in / check out within the radius of the centre ---- */
+FS.ist=iso=>iso?new Date(iso).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'}):'';
+FS.istDay=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+FS.hoursText=r=>{if(!r||!r.inAt||!r.outAt)return '';const m=Math.max(0,Math.round((new Date(r.outAt)-new Date(r.inAt))/60000));return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'};
+FS.checkinCard=()=>{const u=FS.user(),S=FS.state.site||{};if(!u)return '';
+ const set=Number.isFinite(S.attLat)&&Number.isFinite(S.attLng),rad=S.attRadius||100,nm=S.attName||'the centre';
+ const mine=(FS.state.checkins||[]).filter(r=>r.email===u.email).sort((a,b)=>a.date<b.date?1:-1),today=mine.find(r=>r.date===FS.istDay());
+ const st=!set?'<span class="tag m">Not set up</span>':!today?'<span class="tag m">Not checked in</span>':today.outAt?'<span class="tag g">Day complete</span>':'<span class="tag a">Checked in</span>';
+ const line=!set?'The attendance location has not been set yet. An admin can set it in Settings.':!today?`Be within ${rad} m of ${E(nm)}, then tap Check in.`:today.outAt?`In ${FS.ist(today.inAt)} · Out ${FS.ist(today.outAt)} · ${FS.hoursText(today)}`:`Checked in at ${FS.ist(today.inAt)}. Tap Check out when you leave.`;
+ const btn=!set||(today&&today.outAt)?'':!today?`<button class="btn btn-p" id="cib" onclick="A.checkin('in')">📍 Check in</button>`:`<button class="btn btn-a" id="cib" onclick="A.checkin('out')">🚪 Check out</button>`;
+ return `<div class="card ci-c"><div class="ci-h"><div><b>Attendance</b> ${st}<p>${line}</p><p class="ci-m" id="cim"></p></div>${btn}</div>${mine.length?`<div class="ci-l">${mine.slice(0,5).map(r=>`<span><b>${FS.fmt(r.date)}</b> ${FS.ist(r.inAt)}${r.outAt?' → '+FS.ist(r.outAt):' → …'}${r.outAt?` · ${FS.hoursText(r)}`:''}</span>`).join('')}</div>`:''}</div>`};
+A.checkin=act=>{const b=document.getElementById('cib'),m=document.getElementById('cim');
+ const say=(t,bad)=>{if(m){m.textContent=t;m.className='ci-m'+(bad?' bad':'')}};
+ if(!navigator.geolocation){say('This browser cannot share your location. Try Chrome or Safari.',1);return}
+ if(b){b.disabled=true;b.dataset.t=b.textContent;b.textContent='Finding your location…'}say('');
+ navigator.geolocation.getCurrentPosition(async pos=>{
+  try{const r=await FS.api('POST','/api/checkin',{action:act,lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy});
+   const l=FS.state.checkins||(FS.state.checkins=[]),i=l.findIndex(x=>x.id===r.rec.id);if(i<0)l.push(r.rec);else l[i]=r.rec;
+   FS.toast((act==='in'?'Checked in':'Checked out')+' · '+r.dist+' m from the centre');FS.render(true)}
+  catch(e){say(e.message||'Could not record attendance.',1);if(b){b.disabled=false;b.textContent=b.dataset.t}}
+ },err=>{say(err.code===1?'Location permission is blocked. Allow location for this site in your browser settings, then try again.':'Could not get your location. Move to an open area and try again.',1);if(b){b.disabled=false;b.textContent=b.dataset.t}},{enableHighAccuracy:true,timeout:20000,maximumAge:0})};

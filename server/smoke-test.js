@@ -114,6 +114,22 @@ const start = async () => {
     ok(JSON.stringify(tiaB.me.perms) === JSON.stringify(['students']) && tiaB.state.submissions.length === 0, 'teacher without assignments access gets no submissions');
     ok((await call('admin', 'PUT', '/api/admin/users/' + hrU.id, { role: 'trainer', programs: ['digital-marketing'] })).s === 200 && (await call('admin', 'GET', '/api/bootstrap')).d.state.users.find((u) => u.id === hrU.id).role === 'trainer', 'admin can switch a user to another role');
 
+    // ---- attendance check in / out within 100 m of the centre
+    const ci = (who, action, lat, lng, accuracy = 10) => call(who, 'POST', '/api/checkin', { action, lat, lng, accuracy });
+    ok((await ci('smoke', 'in', 26.9124, 75.7873)).s === 400, 'check in is refused until the admin sets the centre');
+    ok((await call('admin', 'POST', '/api/sync', { site: { fee: 19999, email: 'a@b.dev', phone: '1', address: 'x', applicationsOpen: true, attLat: 26.9124, attLng: 75.7873, attRadius: 100, attName: 'Jaipur centre' } })).s === 200, 'admin sets the attendance centre and radius');
+    ok((await ci('anon', 'in', 26.9124, 75.7873)).s === 401, 'visitors cannot check in');
+    const far = await ci('smoke', 'in', 26.9154, 75.7873);
+    ok(far.s === 403 && far.d.dist > 300, 'check in is refused outside the radius (about ' + far.d.dist + ' m away)');
+    ok((await ci('smoke', 'in', 26.9124, 75.7873, 900)).s === 400, 'a very inaccurate GPS reading is refused');
+    ok((await ci('smoke', 'out', 26.9124, 75.7873)).s === 403, 'cannot check out before checking in');
+    const near = await ci('smoke', 'in', 26.91285, 75.7873);
+    ok(near.s === 200 && near.d.dist < 100 && near.d.rec.pid, 'check in works inside the radius (about ' + near.d.dist + ' m)');
+    ok((await ci('smoke', 'in', 26.9124, 75.7873)).s === 403, 'cannot check in twice in a day');
+    ok((await ci('smoke', 'out', 26.9124, 75.7873)).s === 200 && (await ci('smoke', 'out', 26.9124, 75.7873)).s === 403, 'check out works once');
+    ok((await call('smoke', 'GET', '/api/bootstrap')).d.state.checkins.length === 1 && (await call('smoke', 'POST', '/api/sync', { changes: { checkins: { upsert: [{ id: 'x|2026-01-01', email: 'x', name: 'x' }] } } })).s === 403, 'a student sees only their own records and cannot write them directly');
+    ok((await call('admin', 'GET', '/api/bootstrap')).d.state.checkins.length === 1, 'admin sees the check-ins');
+
     // ---- video file upload
     const upVid = async (who, name, body) => { const r = await fetch(base + '/api/upload?kind=video&name=' + encodeURIComponent(name), { method: 'POST', headers: { cookie: jar[who] || '', 'content-type': 'application/octet-stream' }, body }); return { s: r.status, d: await r.json().catch(() => ({})) }; };
     const vbuf = Buffer.alloc(300000, 7);

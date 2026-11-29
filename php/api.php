@@ -259,10 +259,49 @@ route('POST', '/sync', function () use ($user) {
       if (!($user['role'] === 'admin' || ($user['role'] === 'hr' && can_perm($user, 'settings')))) deny('You do not have access to settings.');
       if (is_array($crit)) store::put('settings', 'criteria', ['id' => 'criteria', 'progress' => clamp(num($crit['progress'] ?? 0)), 'score' => clamp(num($crit['score'] ?? 0)), 'attendance' => clamp(num($crit['attendance'] ?? 0))]);
       if (is_array($site)) store::put('settings', 'site', ['id' => 'site', 'fee' => max(0, (int)round((float)num($site['fee'] ?? 0))), 'email' => strt($site['email'] ?? '', 200), 'phone' => strt($site['phone'] ?? '', 60),
-        'address' => strt($site['address'] ?? '', 400), 'applicationsOpen' => !empty($site['applicationsOpen']), 'mrp' => array_key_exists('mrp', $site) ? max(0, (int)round((float)num($site['mrp']))) : ((store::get('settings', 'site') ?: [])['mrp'] ?? null)]);
+        'address' => strt($site['address'] ?? '', 400), 'applicationsOpen' => !empty($site['applicationsOpen'])] + att_settings($site) + ['mrp' => array_key_exists('mrp', $site) ? max(0, (int)round((float)num($site['mrp']))) : ((store::get('settings', 'site') ?: [])['mrp'] ?? null)]);
     }
   });
   out(['ok' => true]);
+});
+
+/* ---------------- attendance centre and check in / out ---------------- */
+function att_settings(array $s): array {
+  $old = store::get('settings', 'site') ?: [];
+  $lat = !array_key_exists('attLat', $s) ? ($old['attLat'] ?? null) : (($s['attLat'] === null || $s['attLat'] === '') ? null : (float)$s['attLat']);
+  $lng = !array_key_exists('attLng', $s) ? ($old['attLng'] ?? null) : (($s['attLng'] === null || $s['attLng'] === '') ? null : (float)$s['attLng']);
+  $ok = is_numeric($lat) && is_numeric($lng) && abs((float)$lat) <= 90 && abs((float)$lng) <= 180;
+  $rad = !array_key_exists('attRadius', $s) ? ($old['attRadius'] ?? 100) : $s['attRadius'];
+  return ['attLat' => $ok ? (float)$lat : null, 'attLng' => $ok ? (float)$lng : null, 'attRadius' => is_numeric($rad) ? max(20, min(1000, (int)round((float)$rad))) : 100,
+    'attName' => !array_key_exists('attName', $s) ? ($old['attName'] ?? '') : strt($s['attName'], 120)];
+}
+function metres(float $a1, float $o1, float $a2, float $o2): float {
+  $R = 6371000; $r = fn($x) => $x * M_PI / 180; $dA = $r($a2 - $a1); $dO = $r($o2 - $o1);
+  $h = sin($dA / 2) ** 2 + cos($r($a1)) * cos($r($a2)) * sin($dO / 2) ** 2; return 2 * $R * asin(sqrt($h));
+}
+route('POST', '/checkin', function () use ($user) {
+  require_user($user); limit('checkin', 30, 600000);
+  $site = store::get('settings', 'site') ?: [];
+  $act = B('action') === 'out' ? 'out' : (B('action') === 'in' ? 'in' : '');
+  if ($act === '') deny('Choose check in or check out.');
+  if (!is_numeric($site['attLat'] ?? null) || !is_numeric($site['attLng'] ?? null)) fail('The attendance location is not set yet. Please ask the admin to set it in Settings.');
+  $lat = B('lat'); $lng = B('lng'); $acc = (float)(B('accuracy') ?: 0);
+  if (!is_numeric($lat) || !is_numeric($lng) || abs((float)$lat) > 90 || abs((float)$lng) > 180) fail('We could not read your location. Allow location access and try again.');
+  if ($acc > 200) fail('Your GPS signal is too weak (accuracy about ' . round($acc) . ' m). Move to an open area and try again.');
+  $rad = (int)($site['attRadius'] ?? 100) ?: 100; $dist = (int)round(metres((float)$lat, (float)$lng, (float)$site['attLat'], (float)$site['attLng']));
+  if ($dist > $rad) fail('You are about ' . $dist . ' m from ' . ($site['attName'] ?: 'the centre') . '. Move within ' . $rad . ' m to ' . ($act === 'in' ? 'check in' : 'check out') . '.', 403, ['dist' => $dist, 'radius' => $rad]);
+  $tz = new DateTimeZone('Asia/Kolkata'); $date = (new DateTime('now', $tz))->format('Y-m-d'); $id = $user['email'] . '|' . $date; $now = gmdate('c');
+  $old = store::get('checkins', $id); $stu = $user['role'] === 'student' ? student_of($user['email']) : null;
+  if ($act === 'in') {
+    if ($old && !empty($old['inAt'])) deny('You already checked in today at ' . (new DateTime($old['inAt']))->setTimezone($tz)->format('h:i A') . '.');
+    $rec = ['id' => $id, 'email' => $user['email'], 'name' => $user['name'], 'role' => $user['role'], 'pid' => $stu ? $stu['program'] : '', 'date' => $date, 'inAt' => $now, 'inDist' => $dist, 'outAt' => '', 'outDist' => null];
+  } else {
+    if (!$old || empty($old['inAt'])) deny('Check in first, then check out.');
+    if (!empty($old['outAt'])) deny('You already checked out today.');
+    $rec = array_merge($old, ['outAt' => $now, 'outDist' => $dist]);
+  }
+  store::put('checkins', $id, $rec);
+  out(['rec' => $rec, 'dist' => $dist]);
 });
 
 /* ---------------- files ---------------- */
