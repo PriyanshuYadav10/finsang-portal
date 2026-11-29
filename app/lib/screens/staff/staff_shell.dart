@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/store.dart';
 import '../../widgets/common.dart';
 import '../../widgets/nav.dart';
+import '../notifications_screen.dart';
 import 'people_screen.dart';
 import 'reviews_screen.dart';
 import 'staff_more.dart';
@@ -36,7 +37,7 @@ class _StaffShellState extends State<StaffShell> {
       appBar: AppBar(
         titleSpacing: 14,
         title: Row(children: [const Logo(size: 32), const SizedBox(width: 10), Text(tabs[tab].$1)]),
-        actions: [Padding(padding: const EdgeInsets.only(right: 14), child: Center(child: TagChip(roleName, kind: 'a')))],
+        actions: [const BellButton(), Padding(padding: const EdgeInsets.only(right: 14), child: Center(child: TagChip(roleName, kind: 'a')))],
       ),
       body: IndexedStack(index: tab, children: [for (final t in tabs) t.$3]),
       extendBody: true,

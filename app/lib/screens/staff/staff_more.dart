@@ -7,6 +7,25 @@ import '../../core/store.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../student/student_more.dart' show AnnouncementsScreen, PasswordScreen;
+import 'admin_certs.dart';
+import 'admin_content.dart';
+import 'admin_programs.dart';
+import 'admin_website.dart';
+import 'admin_placement.dart';
+import 'admin_reports.dart';
+import 'admin_settings.dart';
+import 'admin_staff.dart';
+import 'admin_students.dart';
+import 'mark_attendance.dart';
+
+/// Wraps a tab-style screen (which has no app bar of its own) in a normal page.
+class ToolPage extends StatelessWidget {
+  const ToolPage(this.title, this.child, {super.key});
+  final String title;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(title)), body: child);
+}
 
 class StaffMore extends StatelessWidget {
   const StaffMore({super.key});
@@ -32,6 +51,16 @@ class StaffMore extends StatelessWidget {
         child: Column(children: [
           if (st.can('inbox')) ...[NavRow(Icons.mail_outline, 'Messages', sub: '$unread unread', onTap: () => pushPage(context, const MessagesScreen())), const Divider()],
           if (st.can('attendance')) ...[NavRow(Icons.place_outlined, 'Attendance check-ins', sub: 'Who checked in at the centre', onTap: () => pushPage(context, const AttendanceScreen())), const Divider()],
+          if (st.isTeacher ? st.can('attendance') : st.can('students')) ...[NavRow(Icons.fact_check_outlined, 'Mark class attendance', sub: 'Present / absent for a session', onTap: () => pushPage(context, const MarkAttendanceScreen())), const Divider()],
+          if (!st.isTeacher && st.can('students')) ...[NavRow(Icons.person_add_alt_1_outlined, 'Add a student', onTap: () => pushPage(context, const AddStudentScreen())), const Divider()],
+          if (!st.isTeacher && st.can('programs')) ...[NavRow(Icons.school_outlined, 'Programs', sub: 'Publish, edit details, add tracks', onTap: () => pushPage(context, const AdminProgramsScreen())), const Divider()],
+          if (st.can('programs') || st.can('content')) ...[NavRow(Icons.video_library_outlined, 'Learning content', sub: 'Modules, lessons, materials, assignments, quizzes', onTap: () => pushPage(context, const AdminContentScreen())), const Divider()],
+          if (!st.isTeacher && st.can('website')) ...[NavRow(Icons.public_rounded, 'Website content', sub: 'Offer bar, partners, stories, FAQs, contact', onTap: () => pushPage(context, const AdminWebsiteScreen())), const Divider()],
+          if (!st.isTeacher && st.can('certificates')) ...[NavRow(Icons.workspace_premium_outlined, 'Certificates', sub: 'Eligible, requests and issued', onTap: () => pushPage(context, const ToolPage('Certificates', AdminCertificatesScreen()))), const Divider()],
+          if (!st.isTeacher && st.can('placement')) ...[NavRow(Icons.work_outline, 'Placement', sub: 'Jobs, applicants, interviews, employers', onTap: () => pushPage(context, const ToolPage('Placement', AdminPlacementScreen()))), const Divider()],
+          if (!st.isTeacher && st.can('reports')) ...[NavRow(Icons.insights_outlined, 'Reports & analytics', onTap: () => pushPage(context, const ReportsScreen())), const Divider()],
+          if (!st.isTeacher && st.can('settings')) ...[NavRow(Icons.settings_outlined, 'Settings', sub: 'Admissions, pricing, criteria, attendance, emails', onTap: () => pushPage(context, const AdminSettingsScreen())), const Divider()],
+          if (st.role == 'admin') ...[NavRow(Icons.admin_panel_settings_outlined, 'Staff, roles & access', onTap: () => pushPage(context, const AdminStaffScreen())), const Divider()],
           NavRow(Icons.campaign_outlined, 'Announcements', onTap: () => pushPage(context, const StaffAnnouncements())),
           const Divider(),
           NavRow(Icons.lock_outline, 'Change password', onTap: () => pushPage(context, const PasswordScreen())),
@@ -123,7 +152,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: DropdownButtonFormField<String>(
+            child: DropdownButtonFormField<String>(isExpanded: true, 
               initialValue: role,
               decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 11)),
               items: [const DropdownMenuItem(value: '', child: Text('Everyone')), for (final e in labels.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
@@ -176,11 +205,11 @@ class _StaffAnnouncementsState extends State<StaffAnnouncements> {
           title: const Text('New announcement'),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              DropdownButtonFormField<String>(initialValue: type, decoration: const InputDecoration(labelText: 'Type'), items: [for (final t in ['General', 'Program Update', 'Examination', 'Placement', 'Deadline']) DropdownMenuItem(value: t, child: Text(t))], onChanged: (v) => set(() => type = v ?? type)),
+              DropdownButtonFormField<String>(isExpanded: true, initialValue: type, decoration: const InputDecoration(labelText: 'Type'), items: [for (final t in ['General', 'Program Update', 'Examination', 'Placement', 'Deadline']) DropdownMenuItem(value: t, child: Text(t))], onChanged: (v) => set(() => type = v ?? type)),
               const Gap(10),
-              DropdownButtonFormField<String>(
+              DropdownButtonFormField<String>(isExpanded: true, 
                 initialValue: prog,
-                isExpanded: true,
+                
                 decoration: const InputDecoration(labelText: 'Audience'),
                 items: [if (!st.isTeacher) const DropdownMenuItem(value: 'all', child: Text('Everyone')), for (final p in progs) DropdownMenuItem(value: s(p['id']), child: Text(s(p['name']), overflow: TextOverflow.ellipsis))],
                 onChanged: (v) => set(() => prog = v ?? prog),

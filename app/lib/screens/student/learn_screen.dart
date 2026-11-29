@@ -34,6 +34,13 @@ class LearnScreen extends StatelessWidget {
                 Text('$done of $total lessons', style: const TextStyle(color: Color(0xFFA9A79D), fontSize: 13)),
                 const Gap(2),
                 const Text('Modules unlock one after another', style: TextStyle(color: Color(0xFFA9A79D), fontSize: 12.5)),
+                const Gap(10),
+                OutlinedButton.icon(
+                  onPressed: () => _switchTrack(context, st, pid),
+                  icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                  label: const Text('SWITCH TRACK'),
+                  style: OutlinedButton.styleFrom(foregroundColor: C.goldBright, side: const BorderSide(color: C.gold), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9)),
+                ),
               ]),
             ),
             ProgressRing(value: total == 0 ? 0 : done / total, size: 86, stroke: 8),
@@ -46,6 +53,50 @@ class LearnScreen extends StatelessWidget {
     ]);
   }
 }
+
+/// Your one fee unlocks every track: pick the one you are working on now.
+Future<void> _switchTrack(BuildContext context, AppStore st, String current) => showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (c) => Container(
+        decoration: const BoxDecoration(color: C.paper, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(4)))),
+          const Gap(14),
+          Text('Switch track', style: Theme.of(context).textTheme.titleLarge),
+          const Text('All tracks are unlocked with your one-time fee.', style: TextStyle(color: C.muted)),
+          const Gap(10),
+          Flexible(
+            child: ListView(shrinkWrap: true, children: [
+              for (final p in st.programs)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: FCard(
+                    pad: 12,
+                    onTap: () async {
+                      Navigator.pop(c);
+                      if (p['id'] == current) return;
+                      try {
+                        await st.switchProgram(s(p['id']));
+                        if (context.mounted) toast(context, 'Now viewing ${s(p['name'])}');
+                      } on ApiException catch (e) {
+                        if (context.mounted) toast(context, e.message, error: true);
+                      }
+                    },
+                    child: Row(children: [
+                      Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: hexColor(s(p['color'])), borderRadius: BorderRadius.circular(13)), child: Text(s(p['icon']), style: const TextStyle(fontSize: 22))),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(s(p['name']), style: const TextStyle(fontWeight: FontWeight.w700))),
+                      if (p['id'] == current) const TagChip('Current', kind: 'g'),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+        ]),
+      ),
+    );
 
 class _ModuleCard extends StatelessWidget {
   const _ModuleCard({required this.pid, required this.index, required this.module, required this.state});

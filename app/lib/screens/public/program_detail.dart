@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../../core/store.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/partner.dart';
 import 'apply_screen.dart';
+import 'partners_screen.dart';
 
 class ProgramDetail extends StatelessWidget {
   const ProgramDetail({super.key, required this.id});
@@ -62,6 +64,23 @@ class ProgramDetail extends StatelessWidget {
             Wrap(spacing: 8, runSpacing: 6, children: [TagChip('${p['months']} months', kind: 'a'), TagChip(s(p['mode']), kind: 'a'), TagChip(s(p['cat']), kind: 'a')]),
           ]),
         ),
+        if (st.partnerById(s(p['partner'])) != null) ...[
+          const Gap(12),
+          FCard(
+            pad: 14,
+            onTap: () => pushPage(context, const PartnersScreen()),
+            child: Row(children: [
+              PartnerLogo(st.partnerById(s(p['partner']))!, size: 44),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('DELIVERED WITH', style: TextStyle(color: C.goldDark, fontWeight: FontWeight.w800, fontSize: 10.5, letterSpacing: 1.3)),
+                Text(s(st.partnerById(s(p['partner']))!['short']).isEmpty ? s(st.partnerById(s(p['partner']))!['name']) : s(st.partnerById(s(p['partner']))!['short']), style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(s(st.partnerById(s(p['partner']))!['role']), style: const TextStyle(color: C.muted, fontSize: 12.5)),
+              ])),
+              const Icon(Icons.chevron_right_rounded, color: C.muted),
+            ]),
+          ),
+        ],
         const Heading('Overview'),
         Text(s(p['overview']), style: const TextStyle(height: 1.6, color: Color(0xFF2A2924))),
         _list('What you will learn', p['outcomes'] as List? ?? const []),

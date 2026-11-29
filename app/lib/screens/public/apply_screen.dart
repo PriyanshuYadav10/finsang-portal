@@ -101,7 +101,7 @@ class _ApplyScreenState extends State<ApplyScreen> {
                 _field('Email *', email, type: TextInputType.emailAddress, v: (v) => (v ?? '').contains('@') ? null : 'Enter a valid email'),
                 _field('Mobile number *', phone, type: TextInputType.phone, v: (v) => RegExp(r'^[0-9+\- ]{10,15}$').hasMatch((v ?? '').trim()) ? null : 'Enter a valid mobile number'),
                 _field('City *', city, max: 80),
-                DropdownButtonFormField<String>(
+                DropdownButtonFormField<String>(isExpanded: true, 
                   initialValue: qual,
                   decoration: const InputDecoration(labelText: 'Qualification *'),
                   items: [for (final q in kQualifications) DropdownMenuItem(value: q, child: Text(q))],
@@ -111,9 +111,9 @@ class _ApplyScreenState extends State<ApplyScreen> {
                 const Gap(12),
                 _field(qual == '12th Pass' ? 'School *' : 'College / university *', college, max: 160),
                 _field('Passing year *', year, type: TextInputType.number, v: (v) => RegExp(r'^(19|20)\d{2}$').hasMatch((v ?? '').trim()) ? null : 'Enter a 4-digit year', max: 4),
-                DropdownButtonFormField<String>(
+                DropdownButtonFormField<String>(isExpanded: true, 
                   initialValue: program,
-                  isExpanded: true,
+                  
                   decoration: const InputDecoration(labelText: 'Preferred focus track *'),
                   items: [for (final p in st.programs) DropdownMenuItem(value: s(p['id']), child: Text(s(p['name']), overflow: TextOverflow.ellipsis))],
                   onChanged: (v) => setState(() => program = v),

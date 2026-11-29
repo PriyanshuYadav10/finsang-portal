@@ -65,11 +65,14 @@ class FCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: Stack(children: [
-          if (dark) const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: OrbitPainter()))),
-          Padding(padding: EdgeInsets.all(pad), child: child),
-          if (accent) Positioned(left: 0, right: 0, top: 0, child: Container(height: 4, decoration: const BoxDecoration(gradient: C.goldGrad))),
-        ]),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Stack(children: [
+            if (dark) const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: OrbitPainter()))),
+            Padding(padding: EdgeInsets.all(pad), child: child),
+            if (accent) Positioned(left: 0, right: 0, top: 0, child: Container(height: 4, decoration: const BoxDecoration(gradient: C.goldGrad))),
+          ]),
+        ),
       ),
     );
     return onTap == null ? box : Material(color: Colors.transparent, child: InkWell(borderRadius: radius, onTap: onTap, child: box));

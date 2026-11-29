@@ -7,6 +7,9 @@ import '../../core/store.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../auth/login_screen.dart';
+import '../../widgets/partner.dart';
+import 'info_screens.dart';
+import 'partners_screen.dart';
 import 'track_screen.dart';
 
 Future<void> openUrl(BuildContext c, String url) async {
@@ -24,14 +27,43 @@ class MoreScreen extends StatelessWidget {
       FCard(
         pad: 8,
         child: Column(children: [
-          NavRow(Icons.login, 'Log in', sub: 'Students, teachers, HR and admins', onTap: () => pushPage(context, const LoginScreen())),
+          NavRow(Icons.login_rounded, 'Log in', sub: 'Students, teachers, HR and admins', onTap: () => pushPage(context, const LoginScreen())),
           const Divider(),
-          NavRow(Icons.search, 'Track my application', sub: 'Use your application ID and email', onTap: () => pushPage(context, const TrackScreen())),
+          NavRow(Icons.search_rounded, 'Track my application', sub: 'Use your application ID and email', onTap: () => pushPage(context, const TrackScreen())),
           const Divider(),
-          NavRow(Icons.verified_outlined, 'Verify a certificate', sub: 'Check a Finsang certificate ID', onTap: () => pushPage(context, const VerifyScreen())),
+          NavRow(Icons.verified_rounded, 'Verify a certificate', sub: 'Check a Finsang certificate ID', onTap: () => pushPage(context, const VerifyScreen())),
+        ]),
+      ),
+      const Heading('Discover Finsang'),
+      FCard(
+        pad: 8,
+        child: Column(children: [
+          NavRow(Icons.handshake_rounded, 'Our partners', sub: '${st.partners.length} organizations, one program', onTap: () => pushPage(context, const PartnersScreen())),
           const Divider(),
-          NavRow(Icons.mail_outline, 'Contact us', sub: 'Send us a message', onTap: () => pushPage(context, const ContactScreen())),
-          if (st.chatOn) ...[const Divider(), NavRow(Icons.smart_toy_outlined, 'Ask the assistant', sub: 'Questions about tracks, fees and admissions', onTap: () => pushPage(context, const ChatScreen()))],
+          NavRow(Icons.info_outline_rounded, 'About us', onTap: () => pushPage(context, const AboutScreen())),
+          const Divider(),
+          NavRow(Icons.rocket_launch_rounded, 'Founder Sprint', sub: 'From idea to first customers', onTap: () => pushPage(context, const FounderScreen())),
+          const Divider(),
+          NavRow(Icons.help_outline_rounded, 'FAQs', onTap: () => pushPage(context, const FaqScreen())),
+        ]),
+      ),
+      const Heading('Get in touch'),
+      FCard(
+        pad: 8,
+        child: Column(children: [
+          NavRow(Icons.call_rounded, 'Request a call back', sub: 'A counsellor will call you', onTap: () => showCallback(context)),
+          const Divider(),
+          NavRow(Icons.mail_outline_rounded, 'Contact us', sub: 'Send us a message', onTap: () => pushPage(context, const ContactScreen())),
+          if (st.chatOn) ...[const Divider(), NavRow(Icons.smart_toy_rounded, 'Ask the assistant', sub: 'Questions about tracks, fees and admissions', onTap: () => pushPage(context, const ChatScreen()))],
+        ]),
+      ),
+      const Heading('Legal and app'),
+      FCard(
+        pad: 8,
+        child: Column(children: [
+          NavRow(Icons.privacy_tip_outlined, 'Privacy policy', onTap: () => pushPage(context, const LegalScreen(privacy: true))),
+          const Divider(),
+          NavRow(Icons.gavel_rounded, 'Terms & conditions', onTap: () => pushPage(context, const LegalScreen(privacy: false))),
           const Divider(),
           NavRow(Icons.settings_outlined, 'Settings', sub: 'Server address', onTap: () => pushPage(context, const SettingsScreen())),
         ]),
@@ -45,6 +77,84 @@ class MoreScreen extends StatelessWidget {
         ]),
       ),
     ]);
+  }
+}
+
+/// "Request a call back": the same enquiry the website's call-back form sends.
+Future<void> showCallback(BuildContext context) => showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent, builder: (_) => const _CallbackSheet());
+
+class _CallbackSheet extends StatefulWidget {
+  const _CallbackSheet();
+  @override
+  State<_CallbackSheet> createState() => _CallbackSheetState();
+}
+
+class _CallbackSheetState extends State<_CallbackSheet> {
+  final name = TextEditingController(), email = TextEditingController(), phone = TextEditingController();
+  String? program;
+  bool busy = false, sent = false;
+
+  Future<void> _go() async {
+    if (name.text.trim().isEmpty || !email.text.contains('@') || !RegExp(r'^[0-9+\- ]{10,15}$').hasMatch(phone.text.trim()) || program == null) {
+      toast(context, 'Please fill in every field with valid details.', error: true);
+      return;
+    }
+    final st = context.read<AppStore>();
+    setState(() => busy = true);
+    try {
+      final pn = program == 'not-sure' ? 'Not sure yet' : st.pname(program!);
+      await st.contact(name.text.trim(), email.text.trim(), 'Call-back request\nPhone: ${phone.text.trim()}\nInterested in: $pn');
+      if (mounted) setState(() => sent = true);
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.message, error: true);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final st = context.watch<AppStore>();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        decoration: const BoxDecoration(color: C.paper, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(4)))),
+            const Gap(16),
+            if (sent) ...[
+              const Center(child: Icon(Icons.check_circle_rounded, size: 52, color: C.green)),
+              const Gap(8),
+              const Center(child: Text('Request received', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
+              const Gap(4),
+              const Center(child: Text('A counsellor will call you back soon.', style: TextStyle(color: C.muted))),
+            ] else ...[
+              Text('Get free career guidance', style: Theme.of(context).textTheme.titleLarge),
+              const Gap(4),
+              const Text('Tell us a little about yourself and we will call you back.', style: TextStyle(color: C.muted)),
+              const Gap(14),
+              TextField(controller: name, decoration: const InputDecoration(labelText: 'Full name')),
+              const Gap(10),
+              TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email')),
+              const Gap(10),
+              TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Mobile number')),
+              const Gap(10),
+              DropdownButtonFormField<String>(isExpanded: true, 
+                initialValue: program,
+                
+                decoration: const InputDecoration(labelText: 'Preferred focus track'),
+                items: [for (final p in st.programs) DropdownMenuItem(value: s(p['id']), child: Text(s(p['name']), overflow: TextOverflow.ellipsis)), const DropdownMenuItem(value: 'not-sure', child: Text('Not sure yet'))],
+                onChanged: (v) => setState(() => program = v),
+              ),
+              const Gap(16),
+              GoldButton(text: busy ? 'SENDING…' : 'REQUEST A CALL BACK', icon: Icons.call_rounded, busy: busy, onTap: busy ? null : _go),
+            ],
+          ]),
+        ),
+      ),
+    );
   }
 }
 
@@ -143,6 +253,18 @@ class _ContactScreenState extends State<ContactScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Contact us')),
         body: Body(children: [
+          if (!sent) ...[
+            Builder(builder: (c) {
+              final st = c.watch<AppStore>();
+              final ct = st.cms['contact'] as Map<String, dynamic>? ?? {};
+              return Padding(padding: const EdgeInsets.only(bottom: 14), child: FCard(pad: 8, child: Column(children: [
+                if (s(st.site['address']).isNotEmpty) NavRow(Icons.place_rounded, 'Visit us', sub: s(st.site['address']), onTap: () => openUrl(c, 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(s(st.site['address']))}'), trailing: const Icon(Icons.north_east_rounded, size: 18, color: C.muted)),
+                if (s(st.site['email']).isNotEmpty) NavRow(Icons.email_rounded, 'Email us', sub: s(st.site['email']), onTap: () => openUrl(c, 'mailto:${st.site['email']}')),
+                if (s(st.site['phone']).isNotEmpty) NavRow(Icons.call_rounded, 'Call us', sub: s(st.site['phone']), onTap: () => openUrl(c, 'tel:${s(st.site['phone']).replaceAll(RegExp(r'[^\d+]'), '')}')),
+                if (s(ct['hours']).isNotEmpty) NavRow(Icons.schedule_rounded, 'Response time', sub: st.fx(ct['hours']), trailing: const SizedBox()),
+              ])));
+            }),
+          ],
           if (sent)
             const FCard(accent: true, child: Column(children: [Icon(Icons.check_circle, color: C.green, size: 48), Gap(8), Text('Message sent', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)), Gap(4), Text('Thank you. We will reply by email soon.')]))
           else ...[

@@ -6,6 +6,7 @@ import '../../core/api.dart';
 import '../../core/store.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import 'admin_students.dart';
 
 class PeopleScreen extends StatelessWidget {
   const PeopleScreen({super.key});
@@ -190,6 +191,13 @@ class _StudentSheet extends StatelessWidget {
           if (s(x['phone']).isNotEmpty) const SizedBox(width: 10),
           Expanded(child: OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse('mailto:${x['email']}')), icon: const Icon(Icons.mail_outline), label: const Text('EMAIL'))),
         ]),
+        if (!st.isTeacher && st.can('students')) ...[
+          const Gap(10),
+          GoldButton(text: 'MANAGE STUDENT', icon: Icons.tune_rounded, onTap: () {
+            Navigator.pop(context);
+            pushPage(context, StudentManageScreen(studentId: s(x['id'])));
+          }),
+        ],
         const Gap(10),
       ]),
     );

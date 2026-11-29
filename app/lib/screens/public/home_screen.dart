@@ -4,7 +4,10 @@ import 'package:provider/provider.dart';
 import '../../core/store.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/partner.dart';
 import 'finder_screen.dart';
+import 'more_screen.dart' show showCallback;
+import 'partners_screen.dart';
 import 'program_detail.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -14,15 +17,15 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final st = context.watch<AppStore>();
-    final hero = st.content['hero'] is Map ? Map<String, dynamic>.from(st.content['hero'] as Map) : <String, dynamic>{};
+    final hero = st.cms['hero'] is Map ? Map<String, dynamic>.from(st.cms['hero'] as Map) : <String, dynamic>{};
     String pick(String k, String d) => s(hero[k]).isEmpty ? d : s(hero[k]);
     final title = pick('title', 'Start Your Career in Finance, Banking & Tech-Commerce');
     final highlight = pick('highlight', 'with Finsang 360°');
     final lead = pick('lead', 'One program, 5+ career tracks. Structured learning, live projects and mentor support, with career guidance and placement assistance.')
         .replaceAll('{months}', '3').replaceAll('{fee}', st.rupees(st.fee)).replaceAll('{count}', '5+');
-    final stories = asList(st.content['stories']).where((x) => s(x['name']).isNotEmpty && s(x['quote']).isNotEmpty).toList();
-    final partners = asList(st.content['partners']);
-    final ann = st.content['announcement'] is Map ? Map<String, dynamic>.from(st.content['announcement'] as Map) : <String, dynamic>{};
+    final stories = asList(st.cms['stories']).where((x) => s(x['name']).isNotEmpty && s(x['quote']).isNotEmpty).toList();
+    final partners = st.partners;
+    final ann = st.cms['announcement'] is Map ? Map<String, dynamic>.from(st.cms['announcement'] as Map) : <String, dynamic>{};
 
     final off = st.mrp > st.fee ? ((1 - st.fee / st.mrp) * 100).round() : 0;
     return Body(onRefresh: st.bootstrap, pad: 0, children: [
@@ -151,24 +154,45 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ],
-          if (partners.isNotEmpty) ...[
-            const Heading('Program partners'),
-            for (final p in partners.where((p) => p['id'] != 'finsang'))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: FCard(
-                  pad: 14,
-                  child: Row(children: [
-                    Container(width: 46, height: 46, alignment: Alignment.center, decoration: BoxDecoration(gradient: C.inkGrad, borderRadius: BorderRadius.circular(15)), child: Text(s(p['mono']).isEmpty ? s(p['name']).characters.first : s(p['mono']), style: const TextStyle(color: C.goldBright, fontWeight: FontWeight.w800))),
-                    const SizedBox(width: 12),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(s(p['short']).isEmpty ? s(p['name']) : s(p['short']), style: const TextStyle(fontWeight: FontWeight.w800)),
-                      Text(s(p['role']), style: const TextStyle(color: C.muted, fontSize: 12.5)),
-                    ])),
-                  ]),
-                ),
-              ),
-          ],
+          const Gap(8),
+          FCard(
+            pad: 16,
+            child: Row(children: [
+              const IconTile(Icons.support_agent_rounded, size: 48),
+              const SizedBox(width: 14),
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Get free career guidance', style: TextStyle(fontWeight: FontWeight.w800)), Text('A counsellor will call you back.', style: TextStyle(color: C.muted, fontSize: 12.5))])),
+              FilledButton(onPressed: () => showCallback(context), style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)), child: const Text('CALL ME')),
+            ]),
+          ),
+          Heading('Our program partners', sub: '${st.partners.length} organizations, one program', action: TextButton(onPressed: () => pushPage(context, const PartnersScreen()), child: const Text('Meet all'))),
+          SizedBox(
+            height: 154,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              itemCount: st.partners.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (c, i) {
+                final p = st.partners[i];
+                return FadeIn(
+                  index: i,
+                  child: SizedBox(
+                    width: 190,
+                    child: FCard(
+                      onTap: () => pushPage(context, const PartnersScreen()),
+                      accent: true,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        PartnerLogo(p, size: 46),
+                        const Spacer(),
+                        Text(s(p['short']).isEmpty ? s(p['name']) : s(p['short']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(s(p['role']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.muted, fontSize: 12)),
+                      ]),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
           const Gap(8),
           const Center(child: Text('*Placement assistance is not a guarantee of employment.', style: TextStyle(color: C.muted, fontSize: 12), textAlign: TextAlign.center)),
         ]),

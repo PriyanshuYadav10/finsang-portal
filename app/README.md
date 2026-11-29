@@ -4,7 +4,8 @@ One app for everyone, using the same portal API as the website (`https://portal.
 
 - **Visitors:** home, programs and program details, track finder quiz, apply, track an application, verify a certificate, contact, AI assistant.
 - **Students:** dashboard, course journey (video lessons, sequential modules, study materials), quizzes and mock tests, assignments with file/link submission, profile and documents, certificate, placement and jobs, announcements, GPS check-in / check-out.
-- **Teachers, HR and admins:** overview, applications (approve / reject), students, reviews (evaluate submissions), messages, attendance check-ins, announcements. The tabs follow the access an admin gave the account in **Staff, Roles & Access**. Programs, website content, certificates, placement, settings and staff roles stay in the website admin console.
+- **Everyone:** the website's Partners page (logos, roles, contributions, websites, partnership enquiry form), About, FAQs, Privacy, Terms, Founder Sprint, contact, call-back request, notifications and offer bar. All of this follows what the admin edits in Website Content.
+- **Teachers, HR and admins:** overview, applications (approve / reject), students, reviews (evaluate submissions), messages, attendance check-ins, announcements. The tabs follow the access an admin gave the account in **Staff, Roles & Access**. They can also manage students and documents, certificates, placement, programs and learning content, website content (partners with logos, stories, FAQs, offer bar), settings, reports, staff roles, and mark class attendance. Video and file uploads, email-sequence editing and the Reset-to-defaults tools stay on the website.
 
 ## Run it
 
@@ -46,5 +47,7 @@ The app connects to `https://portal.finsang.in`. To point it elsewhere (for exam
 ## Tests
 
 ```bash
-flutter test
+flutter test                                  # unit and widget tests
+LIVE_URL=http://127.0.0.1:3311 flutter test test/live_api_test.dart   # against a running portal with demo data (Node or PHP)
+node ../scripts/export-app-defaults.js        # refresh assets/defaults.json after changing the website's built-in text
 ```

@@ -4,11 +4,15 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api.dart';
+import '../../core/cert_pdf.dart';
 import '../../core/files.dart';
 import '../../core/store.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
-import '../public/more_screen.dart' show ChatScreen;
+import '../../widgets/partner.dart';
+import '../public/info_screens.dart';
+import '../public/more_screen.dart' show ChatScreen, showCallback;
+import '../public/partners_screen.dart';
 
 class StudentMore extends StatelessWidget {
   const StudentMore({super.key});
@@ -39,6 +43,14 @@ class StudentMore extends StatelessWidget {
           NavRow(Icons.workspace_premium_outlined, 'Certificate', onTap: () => pushPage(context, const CertificateScreen())),
           const Divider(),
           NavRow(Icons.work_outline, 'Placement & jobs', onTap: () => pushPage(context, const PlacementScreen())),
+          const Divider(),
+          NavRow(Icons.handshake_outlined, 'Our partners', sub: '${st.partners.length} organizations behind your program', onTap: () => pushPage(context, const PartnersScreen())),
+          const Divider(),
+          NavRow(Icons.help_outline_rounded, 'FAQs', onTap: () => pushPage(context, const FaqScreen())),
+          const Divider(),
+          NavRow(Icons.info_outline_rounded, 'About Finsang', onTap: () => pushPage(context, const AboutScreen())),
+          const Divider(),
+          NavRow(Icons.support_agent_rounded, 'Contact the team', onTap: () => showCallback(context)),
           if (st.chatOn) ...[const Divider(), NavRow(Icons.smart_toy_outlined, 'Ask the assistant', onTap: () => pushPage(context, const ChatScreen()))],
           const Divider(),
           NavRow(Icons.lock_outline, 'Change password', onTap: () => pushPage(context, const PasswordScreen())),
@@ -113,6 +125,14 @@ class CertificateScreen extends StatelessWidget {
             ]),
           ),
           const Gap(14),
+          GoldButton(text: 'DOWNLOAD / SHARE PDF', icon: Icons.picture_as_pdf_rounded, onTap: () async {
+            try {
+              await shareCertificatePdf(cert, st.pname(s(cert['pid'])));
+            } catch (_) {
+              if (context.mounted) toast(context, 'Could not create the PDF on this device.', error: true);
+            }
+          }),
+          const Gap(10),
           OutlinedButton.icon(
             onPressed: () {
               Clipboard.setData(ClipboardData(text: s(cert['id'])));
@@ -202,7 +222,11 @@ class PlacementScreen extends StatelessWidget {
             child: FCard(
               accent: true,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [Expanded(child: Text(s(j['title']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5))), TagChip(s(j['type']), kind: j['type'] == 'Internship' ? 't' : 'g')]),
+                Row(children: [
+                  if (st.partnerById(s(j['org'])) != null) ...[PartnerLogo(st.partnerById(s(j['org']))!, size: 38), const SizedBox(width: 10)],
+                  Expanded(child: Text(s(j['title']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5))),
+                  TagChip(s(j['type']), kind: j['type'] == 'Internship' ? 't' : 'g'),
+                ]),
                 Text('${s(j['company'])} · ${s(j['loc'])}', style: const TextStyle(color: C.muted)),
                 const Gap(6),
                 Text(s(j['desc']), style: const TextStyle(height: 1.45, fontSize: 13.5)),

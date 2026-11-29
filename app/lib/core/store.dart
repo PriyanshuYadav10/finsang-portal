@@ -1,5 +1,8 @@
 import 'dart:math';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -63,6 +66,7 @@ class AppStore extends ChangeNotifier {
   bool ready = false;
   bool busy = false;
   bool introSeen = true;
+  J defaults = {};
 
   Future<void> finishIntro() async {
     introSeen = true;
@@ -82,6 +86,9 @@ class AppStore extends ChangeNotifier {
 
   Future<void> init() async {
     await api.load();
+    try {
+      defaults = Map<String, dynamic>.from(jsonDecode(await rootBundle.loadString('assets/defaults.json')) as Map);
+    } catch (_) {}
     try {
       introSeen = (await SharedPreferences.getInstance()).getBool('introSeen') ?? false;
     } catch (_) {
@@ -135,6 +142,43 @@ class AppStore extends ChangeNotifier {
 
   String pname(String id) => s(program(id)?['name']).isEmpty ? id : s(program(id)!['name']);
   J get site => state['site'] is Map ? Map<String, dynamic>.from(state['site'] as Map) : {};
+  /// The website's content: built-in text with whatever the admin edited on top (same rule as the website).
+  J get cms => _merge(defaults, content) as J;
+  static dynamic _merge(dynamic d, dynamic c) {
+    if (d is List) return c is List && c.isNotEmpty ? c : d;
+    if (d is Map) {
+      final o = <String, dynamic>{};
+      for (final k in d.keys) {
+        o['$k'] = _merge(d[k], c is Map ? c[k] : null);
+      }
+      return o;
+    }
+    if (d is bool) return c is bool ? c : d;
+    return c is String && c.isNotEmpty ? c : d;
+  }
+
+  /// Text with the website's placeholders filled in.
+  String fx(dynamic t) => s(t).replaceAll('{fee}', rupees(fee)).replaceAll('{count}', '5+').replaceAll('{months}', '3').replaceAll('{org}', s(cms['partners'] is List && (cms['partners'] as List).isNotEmpty ? ((cms['partners'] as List).first as Map)['name'] : 'Finsang'));
+
+  /// Partners with the built-in logo and website filled in where the admin left them empty.
+  List<J> get partners {
+    final defs = asList(defaults['partners']);
+    return asList(cms['partners']).map((p) {
+      final d = defs.where((x) => x['id'] == p['id']).toList();
+      if (d.isNotEmpty && (s(p['logo']).isEmpty || s(p['web']).isEmpty)) {
+        return {...p, 'logo': s(p['logo']).isEmpty ? d.first['logo'] : p['logo'], 'wide': p['wide'] == true || d.first['wide'] == true, 'web': s(p['web']).isEmpty ? d.first['web'] : p['web']};
+      }
+      return p;
+    }).toList();
+  }
+
+  J? partnerById(String id) {
+    for (final p in partners) {
+      if (p['id'] == id) return p;
+    }
+    return null;
+  }
+
   J get content => state['content'] is Map ? Map<String, dynamic>.from(state['content'] as Map) : {};
   J get criteria => state['criteria'] is Map ? Map<String, dynamic>.from(state['criteria'] as Map) : {'progress': 80, 'score': 60};
   bool get chatOn => state['chatOn'] == true;
@@ -295,6 +339,49 @@ class AppStore extends ChangeNotifier {
     state[coll] = list;
   }
 
+  /// Changes the student's focus track (the website lets students do this too).
+  Future<void> switchProgram(String pid) async {
+    final st = studentRec();
+    if (st == null) return;
+    await saveRecord('students', {...st, 'program': pid});
+  }
+
+  /// Short to-do style notifications, like the website's bell.
+  List<(String, String, String)> notifications() {
+    final out = <(String, String, String)>[];
+    if (isStudent) {
+      final me = studentRec();
+      if (me != null) {
+        for (final a in assignmentsOf(s(me['program']))) {
+          final stt = assignmentStatus(a);
+          if (stt == 'Overdue' || stt == 'Pending') out.add((stt == 'Overdue' ? '⏰' : '📤', s(a['title']), '${stt == 'Overdue' ? 'Overdue · was due' : 'Due'} ${s(a['due'])}'));
+        }
+        for (final x in mySubmissions().where((x) => x['status'] == 'Evaluated')) {
+          out.add(('✅', 'Evaluated: ${s(x['title'])}', 'Scored ${x['marks']}${s(x['feedback']).isNotEmpty ? ' · ${s(x['feedback'])}' : ''}'));
+        }
+        for (final d in col('documents').where((d) => d['email'] == me['email'] && d['status'] == 'Rejected')) {
+          out.add(('⚠️', 'Document rejected: ${s(d['type'])}', s(d['note']).isEmpty ? 'Please upload it again.' : s(d['note'])));
+        }
+        for (final a in col('announcements').where((a) => a['prog'] == 'all' || a['prog'] == me['program']).toList().reversed.take(4)) {
+          out.add(('🔔', s(a['title']), s(a['type'])));
+        }
+      }
+    } else {
+      final apps = col('applications').where((a) => ['Pending', 'Under Review'].contains(a['status'])).toList();
+      for (final a in apps.take(4)) {
+        out.add(('📥', 'New application: ${s(a['name'])}', pname(s(a['program']))));
+      }
+      final unread = col('messages').where((m) => m['read'] != true).length;
+      if (unread > 0) out.add(('✉️', '$unread unread message${unread == 1 ? '' : 's'}', 'Open Messages'));
+      final review = col('submissions').where((x) => x['status'] == 'Submitted').length;
+      if (review > 0) out.add(('📝', '$review submission${review == 1 ? '' : 's'} to review', 'Open Reviews'));
+      for (final x in col('students').where((x) => progressOf(x) < 50).take(3)) {
+        out.add(('⚠️', '${s(x['name'])} needs attention', 'Progress ${progressOf(x)}%'));
+      }
+    }
+    return out;
+  }
+
   Future<void> setLesson(String id, bool done) async {
     final w = watched;
     w[id] = done;
@@ -423,6 +510,46 @@ class AppStore extends ChangeNotifier {
     await _sync({'changes': {'announcements': {'upsert': [rec], 'del': []}}});
     _put('announcements', rec);
     notifyListeners();
+  }
+
+  // ---------- generic helpers for screens (staff tools use these) ----------
+  /// Sends changes like the website does: {coll: {upsert: [...], del: [ids]}}. The server re-checks every change against the user's role.
+  Future<void> syncChanges(Map<String, J> changes, {J extra = const {}}) async {
+    await _sync({'changes': changes, ...extra});
+  }
+
+  /// Upsert one record on the server and in the local copy.
+  Future<void> saveRecord(String coll, J rec) async {
+    await _sync({'changes': {coll: {'upsert': [rec], 'del': []}}});
+    _put(coll, rec);
+    notifyListeners();
+  }
+
+  Future<void> deleteRecord(String coll, String id) async {
+    await _sync({'changes': {coll: {'upsert': [], 'del': [id]}}});
+    state[coll] = col(coll).where((x) => x['id'] != id).toList();
+    notifyListeners();
+  }
+
+  /// Saves website settings blocks the way the web console does ('site', 'criteria' or 'content').
+  Future<void> saveSettings({J? site, J? criteria, J? content}) async {
+    await _sync({if (site != null) 'site': site, if (criteria != null) 'criteria': criteria, if (content != null) 'content': content});
+    if (site != null) state['site'] = site;
+    if (criteria != null) state['criteria'] = criteria;
+    if (content != null) state['content'] = content;
+    notifyListeners();
+  }
+
+  /// Calls an /api/admin/... endpoint, then reloads the data.
+  Future<J> adminCall(String method, String path, [J? body]) async {
+    final r = switch (method) {
+      'POST' => await api.post(path, body ?? {}),
+      'PUT' => await api.put(path, body ?? {}),
+      'DELETE' => await api.delete(path),
+      _ => await api.get(path),
+    };
+    if (method != 'GET') await bootstrap();
+    return r;
   }
 
   // ---------- public ----------
