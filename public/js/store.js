@@ -113,6 +113,10 @@ FS.scoreOf=s=>{
 FS.eligible=s=>{const c=FS.state.criteria,p=FS.progressOf(s),sc=FS.scoreOf(s);
   return {progress:p>=c.progress,score:sc>=c.score,ok:p>=c.progress&&sc>=c.score,p,sc}};
 FS.readiness=s=>Math.round(FS.progressOf(s)*.5+FS.scoreOf(s)*.5);
+/* profile completeness: ID proof, photograph, any marksheet and a resume (see My Profile) */
+FS.profileInfo=me=>{const d=FS.state.documents.filter(x=>x.email===me.email),has=t=>d.some(x=>x.type===t),ms=['10th marksheet','12th marksheet','Graduation / diploma marksheet'].some(has);
+ const items=[['ID proof',has('ID proof')],['Photograph',has('Photograph')],['A marksheet',ms],['Resume / CV',has('Resume / CV')]],done=items.filter(i=>i[1]).length;
+ return {pct:Math.round(done/items.length*100),missing:items.filter(i=>!i[1]).map(i=>i[0]),rejected:d.filter(x=>x.status==='Rejected').length,complete:done===items.length}};
 /* sequential course: a module opens only once every earlier module is complete */
 FS.modState=(pid,w)=>{let open=true;return FS.modules(pid).map(m=>{const n=m.vids.length,d=m.vids.filter(v=>w[v.id]).length,done=d===n,st={n,d,done,locked:!open};if(!done)open=false;return st})};
 FS.lockedVid=(pid,w,vid)=>{const ms=FS.modules(pid),st=FS.modState(pid,w);const i=ms.findIndex(m=>m.vids.some(v=>v.id===vid));return i>=0&&st[i].locked};

@@ -78,9 +78,14 @@ FS.mountPortal=(role,page,title,html)=>{
     <div class="drop" id="np"><div class="dh"><b>Notifications</b><span class="hint">${unreadN} item${unreadN===1?'':'s'}</span></div>${notes.map(n=>`<a class="di" href="${n[3]}"><i>${n[0]}</i><div><b>${E(n[1])}</b>${n[2]?`<small>${E(n[2])}</small>`:''}</div>${n[4]?`<time>${FS.fmt(n[4])}</time>`:''}</a>`).join('')||'<div class="empty" style="padding:26px">You are all caught up ✨</div>'}</div></div>
    <div class="tb-wrap"><button class="avatar" onclick="A.drop('um',event)" aria-label="Account">${E(initials(u.name))}</button>
     <div class="drop sm" id="um"><div class="dh"><div><b>${E(u.name)}</b><small>${E(u.email)}</small></div></div><a class="di" href="#/"><i>🌐</i><div><b>Public website</b></div></a><a class="di" href="#" onclick="A.pwForm();return false"><i>🔑</i><div><b>Change password</b></div></a><a class="di" href="#" onclick="A.logout();return false"><i>🚪</i><div><b>Log out</b></div></a></div></div></div></div>
-  <div class="pbody view">${html}</div></div></div>`;
+  ${role==='student'&&page!=='profile'?FS.profileBar():''}<div class="pbody view">${html}</div></div></div>`;
   FS.polish();
 };
+FS.profileBar=()=>{const me=FS.studentRec(FS.user().email);if(!me)return'';let hid=false;try{hid=sessionStorage.getItem('fs_pbar')==='1'}catch(e){}
+ const i=FS.profileInfo(me);if(hid&&!i.rejected)return'';if(i.complete&&!i.rejected)return'';
+ const msg=i.rejected?`<b>${i.rejected} document${i.rejected>1?'s were':' was'} rejected.</b> Open My Profile to see why and upload a corrected copy.`:`<b>Complete your profile</b> <span class="pb-s">${i.pct}% done. Still needed: ${i.missing.join(', ')}.</span>`;
+ return `<div class="pbar ${i.rejected?'bad':''}" role="status"><div class="pb-m"><span class="pb-i">${i.rejected?'⚠️':'👤'}</span><div>${msg}</div></div>${i.rejected?'':`<div class="pb-p"><i style="width:${i.pct}%"></i></div>`}<a class="btn btn-a btn-sm" href="#/student/profile">${i.rejected?'Fix documents':'Complete profile'} <span class="ar">→</span></a><button class="pb-x" onclick="A.pbarHide()" aria-label="Hide for now">×</button></div>`};
+A.pbarHide=()=>{try{sessionStorage.setItem('fs_pbar','1')}catch(e){}const b=document.querySelector('.pbar');if(b)b.remove()};
 A.col=()=>{const p=document.getElementById('portal');if(!p)return;p.classList.toggle('col');try{localStorage.setItem('fs_col',p.classList.contains('col')?'1':'0')}catch(e){}};
 A.drop=(id,e)=>{e.stopPropagation();document.querySelectorAll('.drop.show').forEach(d=>{if(d.id!==id)d.classList.remove('show')});const d=document.getElementById(id);if(d)d.classList.toggle('show')};
 document.addEventListener('click',e=>{if(!e.target.closest('.drop'))document.querySelectorAll('.drop.show').forEach(d=>d.classList.remove('show'));
