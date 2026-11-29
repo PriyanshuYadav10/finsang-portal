@@ -3,7 +3,7 @@ const { db, store, users, DATA_DIR } = require('./db');
 const { hashPassword } = require('./auth');
 const SD = require('./seed-data');
 
-const SITE = { fee: 19999, email: 'info@finsang.in', phone: '+91 9929760623', address: 'Finsang India Digital Solution Pvt. Ltd., Jaipur, Rajasthan' };
+const SITE = { fee: 19999, mrp: 35000, email: 'info@finsang.in', phone: '+91 9929760623', address: 'Finsang India Digital Solution Pvt. Ltd., Jaipur, Rajasthan' };
 const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const uid = (p) => p + Math.random().toString(36).slice(2, 7).toUpperCase();
 

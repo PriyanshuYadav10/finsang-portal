@@ -43,6 +43,8 @@ function takeSnap(){
 }
 function applySite(){
   const f=FS.state.site.fee||0;FS.FEE=f;FS.feeText='₹'+f.toLocaleString('en-IN');
+  {const m=FS.state.site.mrp==null?35000:Math.round(+FS.state.site.mrp||0);FS.MRP=m>f&&f>0?m:0;FS.mrpText=FS.MRP?'₹'+FS.MRP.toLocaleString('en-IN'):'';FS.offPct=FS.MRP?Math.round((1-f/FS.MRP)*100):0;
+   FS.priceHtml=(badge)=>FS.MRP?`<s class="mrp">${FS.mrpText}</s> <span class="sale">${FS.feeText}</span>${badge?`<em class="offb">${FS.offPct}% OFF · Save ₹${(FS.MRP-f).toLocaleString('en-IN')}</em>`:''}`:FS.feeText}
   if(FS.applyContent)FS.applyContent();
 }
 FS.boot=async()=>{

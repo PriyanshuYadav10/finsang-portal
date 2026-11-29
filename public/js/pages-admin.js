@@ -71,7 +71,7 @@ function aWebsite(){
    <h3 style="margin-top:22px">Section headings</h3>${wi('progTitle','Programs heading',Hm.progTitle,{max:140,hint:'Wrap words in [[double brackets]] to highlight them.'})}${wi('progSub','Programs sub-heading',Hm.progSub,{max:240})}${wi('whyTitle','"Why us" heading',Hm.whyTitle,{max:140})}
    <div class="frow">${wi('ctaTitle','Final call-to-action heading',Hm.ctaTitle,{max:140})}${wi('ctaText','Final call-to-action text',Hm.ctaText,{max:240})}</div>`}
  else if(tab==='about'){const A0=C.about;form=`${wi('sub','Page subtitle',A0.sub,{max:240})}${wi('intro','Introduction ("Who we are")',A0.intro,{area:1,rows:4,max:1500,hint:'<code>{org}</code> inserts the organizer name.'})}<h3 style="margin:18px 0 8px">Cards (up to 6)</h3>${repeater('rows','card',A0.cards,'Add card')}`}
- else if(tab==='pricing'){const P=C.pricing;form=`<div class="frow">${wi('fee','One-time program fee (₹)',S.fee,{type:'number',max:9,req:1})}${wi('note','Label under the price',P.note,{max:80})}</div>${wi('title','Pricing heading',P.title,{max:140})}${wi('sub','Sub-text (optional)',P.sub,{max:240})}
+ else if(tab==='pricing'){const P=C.pricing;form=`<div class="frow">${wi('fee','Sale price (₹), what students pay',S.fee,{type:'number',max:9,req:1})}${wi('mrp','Original price / MRP (₹), shown struck through',S.mrp==null?35000:S.mrp,{type:'number',max:9,hint:'Set 0 to hide the original price.'})}${wi('note','Label under the price',P.note,{max:80})}</div>${wi('title','Pricing heading',P.title,{max:140})}${wi('sub','Sub-text (optional)',P.sub,{max:240})}
    ${wi('includes','What is included (one per line)',(P.includes.length?P.includes:[...ps.map(p=>p.name),'Certificate & placement assistance']).join('\n'),{area:1,rows:8,max:2800,hint:'Shown as the bullet list in the pricing section.'})}`}
  else if(tab==='partners'){form=`${repeater('rows','partner',C.partners,'Add partner')}`}
  else if(tab==='faq'){form=repeater('rows','faq',C.faqs,'Add question')}
@@ -87,7 +87,7 @@ A.webSave=async(tab,e)=>{e.preventDefault();const f=document.getElementById('wf'
   c.home={progTitle:v('progTitle'),progSub:v('progSub'),whyTitle:v('whyTitle'),ctaTitle:v('ctaTitle'),ctaText:v('ctaText')}}
  else if(tab==='about')c.about={sub:v('sub'),intro:v('intro'),cards:rowsOf('rows').map(r=>({icon:r.icon,h:r.h,p:r.p}))};
 
- else if(tab==='pricing'){c.pricing={title:v('title'),sub:v('sub'),includes:lines2(v('includes')),note:v('note')};FS.state.site=Object.assign({},FS.state.site,{fee:Math.max(0,Math.round(+v('fee')||0))})}
+ else if(tab==='pricing'){c.pricing={title:v('title'),sub:v('sub'),includes:lines2(v('includes')),note:v('note')};FS.state.site=Object.assign({},FS.state.site,{fee:Math.max(0,Math.round(+v('fee')||0)),mrp:Math.max(0,Math.round(+v('mrp')||0))})}
  else if(tab==='partners'){const rs=rowsOf('rows'),ids=rs.map(r=>r.id.trim().toLowerCase());
   if(!rs.length||ids.some(i=>!/^[a-z0-9-]{2,30}$/.test(i))||new Set(ids).size!==ids.length)return FS.toast('Each partner needs a unique ID (2–30 letters, numbers or dashes).'),false;
   if(!ids.includes('finsang'))return FS.toast('The organizer partner (ID "finsang") must stay.'),false;

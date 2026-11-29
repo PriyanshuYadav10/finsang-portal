@@ -1186,3 +1186,10 @@ img.pt-lg.wide{max-width:230px;height:84px}
 
 .ft .pf{color:#8f8d85}.ft .pf:hover{color:#8f8d85}.ft .pf-n{color:inherit;text-decoration:none;display:block}.ft .pf-n:hover b{color:var(--gold)}
 .ft .pf-w{display:block;margin-top:5px;font-size:.8rem;font-weight:600;color:var(--gold);text-decoration:none;word-break:break-all}.ft .pf-w:hover{text-decoration:underline}
+
+/* original price + sale price */
+s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration-thickness:2px;font-size:.78em;margin-right:4px}
+.btn s.mrp{color:rgba(17,17,15,.55);font-size:.9em}
+.amt s.mrp{font-size:.55em;display:block;line-height:1.2;margin:0 0 2px}
+.offb{display:inline-block;font-style:normal;font-family:'DM Sans',sans-serif;font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:#1d8a4b;color:#fff;padding:5px 10px;margin-top:8px;border-radius:3px;vertical-align:middle}
+.amt .offb{display:table;margin:10px auto 4px}

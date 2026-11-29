@@ -1,10 +1,8 @@
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "in.finsang.portal",
-      "sha256_cert_fingerprints": ["REPLACE_WITH_SHA256_FINGERPRINT_FROM_PWABUILDER_OR_PLAY_CONSOLE"]
-    }
-  }
-]
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "in.finsang.portal.twa",
+        "sha256_cert_fingerprints": ["5A:06:B4:F0:74:3F:BC:00:00:7E:53:4F:22:5D:9E:7F:C3:1C:BD:C4:5B:06:7C:81:83:79:FD:3C:15:C3:2A:24"]
+      }
+    }]

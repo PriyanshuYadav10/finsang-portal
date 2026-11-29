@@ -57,7 +57,7 @@ function build_state(?array $user): array {
     $S['certReq'] = array_map(fn($c) => $c['id'], store::all('certReq'));
     $S['users'] = array_values(array_map(fn($u) => ['id' => $u['id']] + clean_user($u) + ['created' => $u['created']], array_filter(users::all(), fn($u) => $u['role'] !== 'student')));
   }
-  if (!$user) $S['site'] = ['fee' => $S['site']['fee'], 'email' => $S['site']['email'], 'phone' => $S['site']['phone'], 'address' => $S['site']['address'], 'applicationsOpen' => $S['site']['applicationsOpen']];
+  if (!$user) $S['site'] = ['fee' => $S['site']['fee'], 'mrp' => $S['site']['mrp'] ?? null, 'email' => $S['site']['email'], 'phone' => $S['site']['phone'], 'address' => $S['site']['address'], 'applicationsOpen' => $S['site']['applicationsOpen']];
   $S['watched'] = (object)array_map(fn($m) => (object)$m, $S['watched']);
   return $S;
 }
@@ -259,7 +259,7 @@ route('POST', '/sync', function () use ($user) {
       if ($user['role'] !== 'admin') deny('Only admins can change settings.');
       if (is_array($crit)) store::put('settings', 'criteria', ['id' => 'criteria', 'progress' => clamp(num($crit['progress'] ?? 0)), 'score' => clamp(num($crit['score'] ?? 0)), 'attendance' => clamp(num($crit['attendance'] ?? 0))]);
       if (is_array($site)) store::put('settings', 'site', ['id' => 'site', 'fee' => max(0, (int)round((float)num($site['fee'] ?? 0))), 'email' => strt($site['email'] ?? '', 200), 'phone' => strt($site['phone'] ?? '', 60),
-        'address' => strt($site['address'] ?? '', 400), 'applicationsOpen' => !empty($site['applicationsOpen'])]);
+        'address' => strt($site['address'] ?? '', 400), 'applicationsOpen' => !empty($site['applicationsOpen']), 'mrp' => array_key_exists('mrp', $site) ? max(0, (int)round((float)num($site['mrp']))) : ((store::get('settings', 'site') ?: [])['mrp'] ?? null)]);
     }
   });
   out(['ok' => true]);

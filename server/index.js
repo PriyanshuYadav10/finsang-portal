@@ -61,7 +61,7 @@ function buildState(user) {
     S.certReq = store.all('certReq').map((c) => c.id);
     S.users = users.all().filter((u) => u.role !== 'student').map((u) => ({ id: u.id, ...clean(u), created: u.created }));
   }
-  if (!user) S.site = { fee: S.site.fee, email: S.site.email, phone: S.site.phone, address: S.site.address, applicationsOpen: S.site.applicationsOpen };
+  if (!user) S.site = { fee: S.site.fee, mrp: S.site.mrp, email: S.site.email, phone: S.site.phone, address: S.site.address, applicationsOpen: S.site.applicationsOpen };
   return S;
 }
 app.get('/api/bootstrap', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json({ me: clean(req.user), state: buildState(req.user) }); });
@@ -232,7 +232,7 @@ app.post('/api/sync', A.requireUser, wrap((req, res) => {
       if (b.criteria) store.put('settings', 'criteria', { id: 'criteria', progress: acl.clamp(+b.criteria.progress || 0), score: acl.clamp(+b.criteria.score || 0), attendance: acl.clamp(+b.criteria.attendance || 0) });
       if (b.site) {
         const s = b.site, fee = Math.max(0, Math.round(+s.fee || 0));
-        store.put('settings', 'site', { id: 'site', fee, email: str(s.email, 200), phone: str(s.phone, 60), address: str(s.address, 400), applicationsOpen: !!s.applicationsOpen });
+        store.put('settings', 'site', { id: 'site', fee, email: str(s.email, 200), phone: str(s.phone, 60), address: str(s.address, 400), applicationsOpen: !!s.applicationsOpen, mrp: s.mrp === undefined ? (store.get('settings', 'site') || {}).mrp : Math.max(0, Math.round(+s.mrp || 0)) });
       }
     }
   });
