@@ -284,4 +284,4 @@ const ECOM = {
   faqs: [['How many classes are there?', '39 one-hour classes over 13 weeks: Amazon (3–14), Flipkart (15–24), Meesho (25–31), Excel and operations (32–35), final project (36–39), plus the fundamentals in classes 1–2.'], ['Do I need a GST number to start?', 'Not to learn. Classes 1–2 explain GST, HSN, PAN and bank requirements so you know what a real seller registration needs.'], ['Which marketplaces are covered?', 'Amazon Seller Central, Flipkart Seller Hub and the Meesho Supplier Panel, each with a practical session on live and demo accounts.'], ['What roles can this lead to?', 'E-commerce Executive, Catalogue Executive, Account Manager, Ads Executive, Reporting Executive, or starting your own online business. Placement assistance is provided but employment is not guaranteed.']]
 };
 
-module.exports = { 'sales-business-development': BANKING, 'ecommerce-management': ECOM };
+module.exports = Object.assign({ 'sales-business-development': BANKING, 'ecommerce-management': ECOM }, require('./seed-content-dev'));

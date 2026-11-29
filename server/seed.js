@@ -47,8 +47,8 @@ function seedBase() {
   if (mig.v < 3) { // v3: add any starter program that is missing (e.g. the Entrepreneurship track) without touching existing ones
     SD.PROGRAMS.forEach((p, i) => { if (!store.get('programs', p.id)) store.put('programs', p.id, convertProgram(p, store.count('programs'))); });
   }
-  if (mig.v < 4) { // v4: full course content for the Banking & Finance and E-commerce tracks (skipped for a track where an admin already uploaded files)
-    for (const id of ['sales-business-development', 'ecommerce-management']) {
+  const rebuild = (ids) => { // replace a track's content with the course-book version (skipped where an admin already uploaded files)
+    for (const id of ids) {
       const old = store.get('programs', id), sp = SD.PROGRAMS.find((x) => x.id === id);
       if (!old || !sp) continue;
       const hasFiles = (old.modules || []).some((m) => (m.videos || []).some((v) => v.fileId) || (m.docs || []).some((d) => d.fileId));
@@ -57,8 +57,10 @@ function seedBase() {
       const hasSubs = store.all('submissions').some((x) => x.pid === id);
       store.put('programs', id, { ...nw, order: old.order, published: old.published !== false, mentor: old.mentor || '', assignments: hasSubs ? old.assignments : nw.assignments });
     }
-  }
-  if (mig.v < 4) store.put('settings', 'migrations', { id: 'migrations', v: 4 });
+  };
+  if (mig.v < 4) rebuild(['sales-business-development', 'ecommerce-management']); // v4: Banking & Finance and E-commerce
+  if (mig.v < 5) rebuild(['software-development', 'ui-ux-designing']); // v5: Software Development and UI/UX
+  if (mig.v < 5) store.put('settings', 'migrations', { id: 'migrations', v: 5 });
   if (users.countRole('admin') === 0) {
     const email = (process.env.ADMIN_EMAIL || 'admin@finsang.local').toLowerCase();
     const pw = process.env.ADMIN_PASSWORD || 'ChangeMe123!';
