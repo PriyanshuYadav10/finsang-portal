@@ -42,7 +42,10 @@ function seedBase() {
       for (const sub of store.all('submissions')) if (ratio[sub.aid] && sub.marks != null) store.put('submissions', sub.id, { ...sub, marks: Math.round(sub.marks * ratio[sub.aid]) });
     }
   }
-  if (mig.v < 2) store.put('settings', 'migrations', { id: 'migrations', v: 2 });
+  if (mig.v < 3) { // v3: add any starter program that is missing (e.g. the Entrepreneurship track) without touching existing ones
+    SD.PROGRAMS.forEach((p, i) => { if (!store.get('programs', p.id)) store.put('programs', p.id, convertProgram(p, store.count('programs'))); });
+  }
+  if (mig.v < 3) store.put('settings', 'migrations', { id: 'migrations', v: 3 });
   if (users.countRole('admin') === 0) {
     const email = (process.env.ADMIN_EMAIL || 'admin@finsang.local').toLowerCase();
     const pw = process.env.ADMIN_PASSWORD || 'ChangeMe123!';

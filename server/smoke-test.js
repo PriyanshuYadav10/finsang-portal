@@ -26,7 +26,7 @@ const server = REMOTE ? { close() {} } : app.listen(0);
 const start = async () => {
   base = REMOTE ? REMOTE.replace(/\/$/, '') : 'http://127.0.0.1:' + server.address().port;
   try {
-    ok((await call('anon', 'GET', '/api/bootstrap')).d.state.programs.length === 5, 'public bootstrap lists programs');
+    ok((await call('anon', 'GET', '/api/bootstrap')).d.state.programs.length === 6, 'public bootstrap lists programs');
     ok((await call('admin', 'POST', '/api/login', { email: 'admin@test.dev', password: 'wrong' })).s === 401, 'bad password rejected');
     ok((await call('admin', 'POST', '/api/login', { email: 'admin@test.dev', password: 'admin-password-1' })).s === 200, 'admin login');
 

@@ -5,7 +5,7 @@ FS.programCard=p=>`<div class="card pc"><div class="top"><div class="pi" style="
 <div class="meta"><span class="tag">⏱ ${p.months} months</span><span class="tag g">${p.mode}</span></div>
 <div class="lbl">Key skills</div><div class="meta">${(p.skills||[]).slice(0,5).map(s=>`<span class="tag m">${E(s)}</span>`).join('')}</div>
 <div class="lbl">Career opportunities</div><p style="font-size:.85rem">${(p.careers||[]).slice(0,3).map(E).join(' · ')}</p>
-<div class="lbl">Fee</div><p style="font-size:.85rem"><b>✓ Included in the one-time ${FS.feeText} fee</b> · one of all ${FS.programs().length}+ tracks</p>
+<div class="lbl">Fee</div><p style="font-size:.85rem"><b>✓ Included in the one-time ${FS.feeText} fee</b> · one of all 5+ tracks</p>
 <div class="act"><a class="btn btn-o" href="#/programs/${p.id}">View Details</a><a class="btn btn-p" href="#" onclick="A.enroll('${p.id}');return false">Apply Now</a></div></div>`;
 
 /* ---------- editable website content: built-in defaults + admin overrides (Admin -> Website Content) ---------- */
@@ -40,7 +40,7 @@ FS.C=()=>mergeC(FS.CD(),FS.state.content||{});
 FS.applyContent=()=>{const ps=FS.C().partners.map(p=>(!p.logo&&FS.ORGS0[p.id]&&FS.ORGS0[p.id].logo)?Object.assign({},p,{logo:FS.ORGS0[p.id].logo,wide:FS.ORGS0[p.id].wide}):p),o={};ps.forEach(p=>{o[p.id]=p});if(!o.finsang)o.finsang=ps[0];FS.ORGS=o};
 /* {fee} {count} {months} {org} placeholders and [[highlight]] markup */
 FS.fx=t=>{const ps=FS.programs(),mo=ps.map(p=>p.months),mr=mo.length?(Math.min(...mo)===Math.max(...mo)?String(mo[0]):Math.min(...mo)+'–'+Math.max(...mo)):'3–4';
- return String(t==null?'':t).replace(/\{fee\}/g,FS.feeText||'').replace(/\{count\}/g,ps.length+'+').replace(/\{months\}/g,mr).replace(/\{org\}/g,(FS.ORGS.finsang||{}).name||'')};
+ return String(t==null?'':t).replace(/\{fee\}/g,FS.feeText||'').replace(/\{count\}/g,'5+').replace(/\{months\}/g,mr).replace(/\{org\}/g,(FS.ORGS.finsang||{}).name||'')};
 FS.hl=t=>E(FS.fx(t)).replace(/\[\[(.+?)\]\]/g,'<mark>$1</mark>');
 FS.faqListF=()=>FS.C().faqs.map(f=>[FS.fx(f[0]),FS.fx(f[1])]);
 const faqHtml=l=>l.map(f=>`<details class="faq"><summary>${E(f[0])}</summary><p>${E(f[1])}</p></details>`).join('');
@@ -129,9 +129,9 @@ FS.whyDetail=i=>{const ps=FS.programs(),C=FS.state.criteria,ks=Object.keys(FS.OR
  const L=a=>`<ul class="chk">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
  const T=(t,b)=>`<div class="wy-s"><h4>${t}</h4>${b}</div>`;
  const D=[
- {t:'3 Months, 5+ Tracks',ic:'🗓️',lead:`One program, ${n}+ career tracks, about 3 months. Every track is structured the same way, so you always know what is next.`,
+ {t:'3 Months, 5+ Tracks',ic:'🗓️',lead:`One program, 5+ career tracks, about 3 months. Every track is structured the same way, so you always know what is next.`,
   body:T('How it works',L(['Each track is organised into modules of video lessons, notes and templates','Five sprints per track, each followed by a practice quiz','Weekly assessments, a mock test and a final evaluation','Month-wise roadmap: Foundation, Intermediate Learning, then Implementation &amp; Career Prep']))+
-   T('The '+n+'+ tracks',`<div class="wy-g">${ps.map(p=>`<a class="wy-c" href="#/programs/${E(p.id)}" onclick="FS.closeModal()"><i>${E(p.icon)}</i><div><b>${E(p.name)}</b><small>${(p.modules||[]).length} modules · ${p.months} months</small></div></a>`).join('')}</div>`)+
+   T('The 5+ tracks',`<div class="wy-g">${ps.map(p=>`<a class="wy-c" href="#/programs/${E(p.id)}" onclick="FS.closeModal()"><i>${E(p.icon)}</i><div><b>${E(p.name)}</b><small>${(p.modules||[]).length} modules · ${p.months} months</small></div></a>`).join('')}</div>`)+
    T('One fee, every track',`<p>Your single ${E(FS.feeText)} fee unlocks all ${n} tracks. You choose a focus track that shapes your capstone, and you can change it later by talking to your mentor early.</p>`),
   cta:['View all programs','#/programs']},
  {t:'Industry-Oriented Curriculum',ic:'🏭',lead:'The curriculum is shaped around real job roles, with input from our technology and e-commerce partners.',
@@ -189,7 +189,7 @@ FS.route('/',()=>{
     <div class="fcw" style="--d:22;left:2%;bottom:15%"><div class="fc"><b>🏅 Certificate</b><small>Unique, verifiable ID</small></div></div>
     <div class="fcw" style="--d:-18;right:2%;bottom:3%"><div class="fc fc-c"><span>Figma</span><span>React</span><span>SEO</span><span>CRM</span></div></div></div></div>
   <div class="wrap hx2-b rv"><div class="feat"><span>✓ Verifiable certificate</span><span>✓ Live projects</span><span>✓ Mentor support</span><span>✓ Placement assistance*</span></div>
-   <div class="stats2">${st(progs.length,'Career tracks','+')}<div class="hs"><b>${mr}</b><span>Months of learning</span></div>${st(fl(lessons,10),'Video lessons','+')}${st(fl(qn,5),'Practice questions','+')}${st(Object.keys(FS.ORGS).length,'Industry partners')}</div></div></section>
+   <div class="stats2">${st(5,'Career tracks','+')}<div class="hs"><b>${mr}</b><span>Months of learning</span></div>${st(fl(lessons,10),'Video lessons','+')}${st(fl(qn,5),'Practice questions','+')}${st(Object.keys(FS.ORGS).length,'Industry partners')}</div></div></section>
 
  <section class="sec dk2"><div class="wave-t">${FS.wave('#f5f4ef',1)}</div><div class="wrap rv"><div class="sec-head"><span class="pill dk">Skills you will build</span><h2>Hands-on skills across <mark>5+ career tracks</mark></h2><p>From coding and design to marketing, sales and e-commerce.</p></div></div>
   <div class="mq"><div class="mt">${[...r1,...r1].map(chip).join('')}</div></div><div class="mq rev"><div class="mt">${[...r2,...r2].map(chip).join('')}</div></div><div class="wave-b">${FS.wave('#f5f4ef')}</div></section>
@@ -230,7 +230,7 @@ FS.route('/programs',()=>{
  const all=FS.programs();const list=all.filter(p=>(!f.q||(p.name+p.short+p.skills.join(' ')).toLowerCase().includes(f.q.toLowerCase()))&&(!f.cat||p.cat===f.cat)&&(!f.dur||String(p.months)===f.dur)&&(!f.mode||p.mode===f.mode));
  const opt=(arr,v)=>arr.map(a=>`<option ${v===String(a)?'selected':''}>${a}</option>`).join('');
  FS.mountPublic(`<section class="ph"><div class="wrap"><h1>${E(FS.fx(FS.C().programsPage.title))}</h1><p style="margin-top:8px">${E(FS.fx(FS.C().programsPage.sub))}</p></div></section>
- <section class="sec" style="padding-top:36px"><div class="wrap"><div class="alert s" style="margin-bottom:18px"><b>One fee, all ${all.length}+ tracks.</b> Your single ${FS.feeText} payment unlocks every track below. The focus track you choose only shapes your final capstone, and you can change it later.</div><div class="filters">
+ <section class="sec" style="padding-top:36px"><div class="wrap"><div class="alert s" style="margin-bottom:18px"><b>One fee, all 5+ tracks.</b> Your single ${FS.feeText} payment unlocks every track below. The focus track you choose only shapes your final capstone, and you can change it later.</div><div class="filters">
  <input id="pq" placeholder="🔍 Search programs or skills…" value="${E(f.q)}" oninput="A.pf('q',this.value)">
  <select onchange="A.pf('cat',this.value)"><option value="">All categories</option>${opt([...new Set(all.map(p=>p.cat))],f.cat)}</select>
  <select onchange="A.pf('dur',this.value)"><option value="">Any duration</option>${[...new Set(all.map(p=>p.months))].sort().map(m=>`<option value="${m}" ${f.dur==m?'selected':''}>${m} months</option>`).join('')}</select>
@@ -280,7 +280,7 @@ FS.route('/programs/([\\w-]+)',([id])=>{
  FS.mountPublic(`<section class="ph pd"><div class="wrap ph-l"><div class="crumb"><a href="#/">Home</a> / <a href="#/programs">Programs</a> / ${E(p.name)}</div>
  <div class="pd-g"><div class="pd-l"><div class="pd-t"><div class="pd-i" style="background:${p.color}">${p.icon}</div><div><span class="pd-k">Track · ${E(p.cat)}</span><h1>${E(p.name)}</h1></div></div>
   <p class="pd-s">${E(p.short)}</p>
-  <div class="pd-b"><a class="btn btn-a" href="#" onclick="A.enroll('${p.id}');return false">Apply for All ${FS.programs().length}+ Tracks</a><a class="btn btn-w" href="#/programs">All Programs</a></div></div>
+  <div class="pd-b"><a class="btn btn-a" href="#" onclick="A.enroll('${p.id}');return false">Apply for All 5+ Tracks</a><a class="btn btn-w" href="#/programs">All Programs</a></div></div>
   <div class="pd-f"><div><span>Duration</span><b>${p.months} months</b></div><div><span>Mode</span><b>${E(p.mode)}</b></div><div><span>Fee</span><b>Included in ${FS.feeText}</b></div></div></div></div></section>
  <section class="sec" style="padding-top:20px"><div class="wrap"><div class="subnav">${sec.map(s=>`<a href="#" onclick="return A.go('s-${s[0]}')">${s[1]}</a>`).join('')}</div>
  <div class="pl"><div>
@@ -301,7 +301,7 @@ FS.route('/programs/([\\w-]+)',([id])=>{
  <div class="blk" id="s-eligibility"><h2>Eligibility Criteria</h2><ul class="chk">${(p.eligibility||[]).map(t=>`<li>${E(t)}</li>`).join('')}</ul></div>
  <div class="blk" id="s-faq"><h2>Frequently Asked Questions</h2>${faqHtml(p.faqs||[])}</div>
  </div>
- <aside class="side"><div class="card" id="s-apply"><span class="eyebrow">One-time fee</span><div style="font:700 2.4rem 'Playfair Display',serif;color:var(--navy)">${FS.feeText}</div><p style="margin:6px 0 14px">Pay once and unlock <b>all ${FS.programs().length}+ tracks</b>, including ${E(p.name)}.</p><ul class="chk" style="font-size:.9rem;margin-bottom:16px"><li>All ${FS.programs().length} tracks within ${p.months} months</li><li>Assignments &amp; live project</li><li>Certificate on completion</li><li>Placement assistance</li></ul><button class="btn btn-p btn-block" onclick="A.enroll('${p.id}')">Apply for All ${FS.programs().length}+ Tracks</button></div></aside></div></div></section>`,'#/programs');
+ <aside class="side"><div class="card" id="s-apply"><span class="eyebrow">One-time fee</span><div style="font:700 2.4rem 'Playfair Display',serif;color:var(--navy)">${FS.feeText}</div><p style="margin:6px 0 14px">Pay once and unlock <b>all 5+ tracks</b>, including ${E(p.name)}.</p><ul class="chk" style="font-size:.9rem;margin-bottom:16px"><li>All 5+ tracks within ${p.months} months</li><li>Assignments &amp; live project</li><li>Certificate on completion</li><li>Placement assistance</li></ul><button class="btn btn-p btn-block" onclick="A.enroll('${p.id}')">Apply for All 5+ Tracks</button></div></aside></div></div></section>`,'#/programs');
  FS.spy();
 });
 
@@ -318,18 +318,18 @@ FS.route('/about',()=>{const C=FS.C(),A0=C.about,ps=FS.programs(),ks=Object.keys
  FS.mountPublic(`<section class="ph"><div class="wrap"><h1>About Us</h1><p>${E(FS.fx(A0.sub))}</p></div></section>
  <section class="sec"><div class="wrap"><div class="ab-split"><div class="rv"><span class="pill">Who we are</span><h2>Practical skills, <mark>real support</mark></h2><p class="ab-p">${E(FS.fx(A0.intro))}</p>
   <ul class="chk"><li>Mentor-led learning with projects, not just lectures</li><li>One fee that covers every track</li><li>Certification you can verify online</li><li>Career guidance, and startup support if you want to build your own business</li></ul></div>
-  <div class="ab-facts rv"><div><b>${ps.length}+</b><span>career tracks</span></div><div><b>${E(mr)}</b><span>months of learning</span></div><div><b>${E(FS.feeText)}</b><span>one-time fee</span></div><div><b>${ks.length}</b><span>program organizations</span></div></div></div></div></section>
+  <div class="ab-facts rv"><div><b>5+</b><span>career tracks</span></div><div><b>${E(mr)}</b><span>months of learning</span></div><div><b>${E(FS.feeText)}</b><span>one-time fee</span></div><div><b>${ks.length}</b><span>program organizations</span></div></div></div></div></section>
  <section class="sec alt"><div class="wrap"><div class="sec-head"><span class="pill">What guides us</span><h2>Mission, vision <mark>and values</mark></h2></div><div class="grid g3 stg">${A0.cards.map((x,i)=>`<div class="card ab-c"><span class="ab-n">0${i+1}</span><div class="ab-i">${E(x.icon)}</div><h3>${E(x.h)}</h3><p>${E(x.p)}</p></div>`).join('')}</div></div></section>
  <section class="sec"><div class="wrap"><div class="sec-head"><span class="pill">How learning works</span><h2>Learn → Practice → Build → Assess → <mark>Launch</mark></h2></div><div class="ab-flow stg">${meth.map(m=>`<div class="ab-s"><i>${m[0]}</i><b>${m[1]}</b><span>${m[2]}</span></div>`).join('')}</div><p class="hint" style="text-align:center;margin-top:18px">*Placement assistance means resume support, mock interviews and access to partner openings. It is not a guarantee of employment.</p></div></section>
  <section class="sec alt"><div class="wrap"><div class="sec-head"><span class="pill">Who runs the program</span><h2>${ks.length} organizations, <mark>one program</mark></h2></div><div class="ptn stg">${ks.map(k=>{const o=FS.ORGS[k];return `<div class="card" style="border-top:4px solid ${E(o.color)}">${FS.logoOrg(k,true)}<span class="tag m" style="margin:14px 0 8px;display:block;width:fit-content">${E(o.role)}</span><p style="font-size:.92rem">${E(o.desc)}</p></div>`}).join('')}</div><div style="text-align:center;margin-top:24px"><a class="btn btn-o" href="#/partners">Meet our partners <span class="ar">→</span></a></div></div></section>
- ${ctaBand('Ready to start?','One payment of '+E(FS.feeText)+'. All '+ps.length+'+ tracks, plus career and startup support.')}`,'#/about')});
+ ${ctaBand('Ready to start?','One payment of '+E(FS.feeText)+'. All 5+ tracks, plus career and startup support.')}`,'#/about')});
 FS.route('/partners',()=>{const ks=Object.keys(FS.ORGS),first=FS.ORGS[ks[0]],rest=ks.slice(1).map(k=>FS.ORGS[k].short||FS.ORGS[k].name);
  FS.mountPublic(`<section class="ph"><div class="wrap"><h1>Partners &amp; Industry Collaborators</h1><p>${E(first.short||first.name)} leads the program${rest.length?`; ${E(rest.length>1?rest.slice(0,-1).join(', ')+' and '+rest[rest.length-1]:rest[0])} contribute practical industry expertise`:''}.</p></div></section><section class="sec"><div class="wrap">${partnerCards()}
  <h2 style="margin:44px 0 16px;text-align:center">Who contributes what</h2><div class="card tw"><table class="tbl pt"><tr><th>Partner</th><th>Role</th><th>Contribution</th></tr>
  ${ks.map(k=>{const o=FS.ORGS[k];return `<tr><td><b>${E(o.short||o.name)}</b><br><span class="hint">${E(o.name)}</span></td><td><span class="tag ${k==='finsang'?'g':'m'}">${E(o.role)}</span></td><td><ul class="chk">${(o.contrib||[]).map(c=>`<li>${E(c)}</li>`).join('')}</ul></td></tr>`}).join('')}</table></div></div></section>
  ${ctaBand('Interested in partnering with us?','We work with colleges, training partners and employers. Tell us how you would like to collaborate.')}`,'#/partners')});
 /* Choosing a focus track, and how the 5+ tracks combine (shown under the track list) */
-FS.focusGuide=()=>{const rows=[['Solving problems with logic and building things people use','Software Development','Developer, QA and tech roles'],['Growing audiences, campaigns, numbers and creative content','Digital Marketing','Marketing and performance roles'],['Understanding people and making products easy and beautiful','UI/UX Designing','Design and product roles'],['Talking to people, negotiating and winning clients','Sales & Business Development','Sales and account roles'],['Selling products online and running a store','E-commerce Management','Marketplace and operations roles']],
+FS.focusGuide=()=>{const rows=[['Solving problems with logic and building things people use','Software Development','Developer, QA and tech roles'],['Growing audiences, campaigns, numbers and creative content','Digital Marketing','Marketing and performance roles'],['Understanding people and making products easy and beautiful','UI/UX Designing','Design and product roles'],['Talking to people, negotiating and winning clients','Sales & Business Development','Sales and account roles'],['Selling products online and running a store','E-commerce Management','Marketplace and operations roles'],['Building a business of your own','Entrepreneurship','Founder and startup roles']],
  combos=[['Product builder','Software Development + UI/UX Designing: design it, then build it.'],['Online business','E-commerce Management + Digital Marketing: list it, then drive traffic.'],['Growth role','Digital Marketing + Sales & Business Development: generate and close demand.'],['Founder','All 5+ tracks plus the Founder Sprint turn your idea into a business.']];
  return `<section class="sec alt"><div class="wrap"><div class="sec-head"><span class="pill">Pick your focus</span><h2>Choosing your <mark>focus track</mark></h2><p>You learn all 5+ tracks over 3 months. Choose one as your focus: it shapes your final capstone and the portfolio and career preparation you build around it. You can change it later by talking to your mentor early.</p></div>
  <div class="card tw"><table class="tbl"><tr><th>If you enjoy…</th><th>Focus on</th><th>Good for</th></tr>${rows.map(r=>`<tr><td>${E(r[0])}</td><td><b>${E(r[1])}</b></td><td>${E(r[2])}</td></tr>`).join('')}</table></div>
