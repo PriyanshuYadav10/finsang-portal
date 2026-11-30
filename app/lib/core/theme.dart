@@ -4,8 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 /// Finsang brand colours: ink black, warm paper, gold.
 /// Corner radii used everywhere.
 class R {
-  static const card = 20.0;
-  static const btn = 14.0;
+  static const card = 14.0;
+  static const btn = 10.0;
   static const chip = 8.0;
 }
 
@@ -35,7 +35,7 @@ ThemeData buildTheme() {
       surface: Colors.white,
       error: C.red,
     ),
-    scaffoldBackgroundColor: C.paper,
+    scaffoldBackgroundColor: const Color(0xFFF6F5F1),
   );
   final text = GoogleFonts.dmSansTextTheme(base.textTheme).apply(bodyColor: C.ink, displayColor: C.ink);
   TextStyle serif(double size, [FontWeight w = FontWeight.w700]) => GoogleFonts.playfairDisplay(fontSize: size, fontWeight: w, color: C.ink);
@@ -47,11 +47,16 @@ ThemeData buildTheme() {
       titleLarge: serif(19),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: C.ink,
-      foregroundColor: Colors.white,
+      backgroundColor: Colors.white,
+      foregroundColor: C.ink,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: GoogleFonts.playfairDisplay(fontSize: 19, fontWeight: FontWeight.w700, color: C.goldBright),
+      iconTheme: const IconThemeData(color: C.goldDark),
+      actionsIconTheme: const IconThemeData(color: C.ink),
+      shape: const Border(bottom: BorderSide(color: C.line)),
+      titleTextStyle: GoogleFonts.dmSans(fontSize: 17.5, fontWeight: FontWeight.w800, color: C.ink),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,

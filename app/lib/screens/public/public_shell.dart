@@ -4,7 +4,9 @@ import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../auth/login_screen.dart';
 import '../../widgets/nav.dart';
+import '../../widgets/top_bar.dart';
 import 'apply_screen.dart';
+import 'partners_screen.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
 import 'programs_screen.dart';
@@ -23,22 +25,14 @@ class _PublicShellState extends State<PublicShell> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [HomeScreen(onTab: go), const ProgramsScreen(), const ApplyScreen(), const MoreScreen()];
+    final pages = [HomeScreen(onTab: go), const ProgramsScreen(), const PartnersScreen(embedded: true), const ApplyScreen(), const MoreScreen()];
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 14,
-        title: Row(children: [const Logo(size: 34), const SizedBox(width: 10), const Text('Finsang 360°')]),
-        actions: [
-          TextButton(onPressed: () => pushPage(context, const LoginScreen()), child: const Text('LOG IN', style: TextStyle(color: C.goldBright, fontWeight: FontWeight.w800, letterSpacing: .8))),
-          const SizedBox(width: 6),
-        ],
-      ),
+      appBar: const TopBar(),
       body: IndexedStack(index: tab, children: pages),
-      extendBody: true,
       bottomNavigationBar: FloatingNav(
         index: tab,
         onTap: go,
-        items: const [NavItem(Icons.home_rounded, 'Home'), NavItem(Icons.school_rounded, 'Programs'), NavItem(Icons.edit_note_rounded, 'Apply'), NavItem(Icons.grid_view_rounded, 'More')],
+        items: const [NavItem(Icons.home_rounded, 'Home'), NavItem(Icons.school_rounded, 'Courses'), NavItem(Icons.handshake_rounded, 'Partners'), NavItem(Icons.edit_note_rounded, 'Apply'), NavItem(Icons.grid_view_rounded, 'More')],
       ),
     );
   }

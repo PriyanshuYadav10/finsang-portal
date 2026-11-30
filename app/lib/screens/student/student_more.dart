@@ -193,7 +193,8 @@ class _Row extends StatelessWidget {
 }
 
 class PlacementScreen extends StatelessWidget {
-  const PlacementScreen({super.key});
+  const PlacementScreen({super.key, this.embedded = false});
+  final bool embedded;
   @override
   Widget build(BuildContext context) {
     final st = context.watch<AppStore>();
@@ -201,9 +202,7 @@ class PlacementScreen extends StatelessWidget {
     final pid = s(me?['program']);
     final readiness = me == null ? 0 : ((st.progressOf(me) * .5) + (st.scoreOf(me) * .5)).round();
     final jobs = st.col('jobs');
-    return Scaffold(
-      appBar: AppBar(title: const Text('Placement & jobs')),
-      body: Body(onRefresh: st.bootstrap, children: [
+    final body = Body(onRefresh: st.bootstrap, children: [
         FCard(
           dark: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -259,8 +258,8 @@ class PlacementScreen extends StatelessWidget {
               ]),
             ),
           ),
-      ]),
-    );
+      ]);
+    return embedded ? body : Scaffold(appBar: AppBar(title: const Text('Placement & jobs')), body: body);
   }
 }
 

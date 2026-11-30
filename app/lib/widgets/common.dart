@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../core/api.dart';
+import '../core/store.dart' show s;
 import '../core/theme.dart';
 
 String fmtDate(String iso) {
@@ -61,7 +63,7 @@ class FCard extends StatelessWidget {
         gradient: dark ? C.inkGrad : null,
         borderRadius: radius,
         border: Border.all(color: dark ? const Color(0xFF3A3320) : C.line),
-        boxShadow: [BoxShadow(color: (dark ? C.gold : C.ink).withValues(alpha: dark ? 0.12 : 0.07), blurRadius: 24, offset: const Offset(0, 10))],
+        boxShadow: [BoxShadow(color: (dark ? C.gold : C.ink).withValues(alpha: dark ? 0.10 : 0.045), blurRadius: 14, offset: const Offset(0, 4))],
       ),
       child: ClipRRect(
         borderRadius: radius,
@@ -173,7 +175,7 @@ class GoldButton extends StatelessWidget {
   Widget build(BuildContext context) => Opacity(
         opacity: onTap == null ? 0.55 : 1,
         child: Container(
-          decoration: BoxDecoration(gradient: C.goldGrad, borderRadius: BorderRadius.circular(R.btn), boxShadow: [BoxShadow(color: C.gold.withValues(alpha: 0.4), blurRadius: 18, offset: const Offset(0, 8))]),
+          decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(R.btn)),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -338,7 +340,7 @@ class Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = ListView(
-      padding: EdgeInsets.fromLTRB(pad, pad, pad, 104),
+      padding: EdgeInsets.fromLTRB(pad, pad, pad, 28),
       physics: const AlwaysScrollableScrollPhysics(),
       children: children,
     );
@@ -393,4 +395,95 @@ class TrackCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A course card in the style of the Skill India app: colour banner with a badge, title, partner chip, fee note and meta.
+class CourseCard extends StatelessWidget {
+  const CourseCard({super.key, required this.course, this.partner, this.onTap, this.width});
+  final J course;
+  final J? partner;
+  final VoidCallback? onTap;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = hexColor(s(course['color']));
+    final pn = partner == null ? '' : (s(partner!['short']).isEmpty ? s(partner!['name']) : s(partner!['short']));
+    return SizedBox(
+      width: width,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(R.card),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(R.card),
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.card), border: Border.all(color: C.line), boxShadow: [BoxShadow(color: C.ink.withValues(alpha: 0.045), blurRadius: 14, offset: const Offset(0, 4))]),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(R.card),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Stack(children: [
+                  Container(
+                    height: 112,
+                    width: double.infinity,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [base, Color.lerp(base, Colors.white, 0.6)!])),
+                    child: Text(s(course['icon']), style: const TextStyle(fontSize: 52)),
+                  ),
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: const BoxDecoration(color: Color(0xFF1F2F86), borderRadius: BorderRadius.only(bottomLeft: Radius.circular(10))), child: Text(s(course['mode']).isEmpty ? 'Online' : s(course['mode']), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12))),
+                  ),
+                ]),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s(course['name']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, height: 1.25)),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      if (pn.isNotEmpty) Flexible(child: Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: C.line)), child: Text(pn, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)))),
+                      if (pn.isNotEmpty) const SizedBox(width: 10),
+                      const Icon(Icons.verified_user_rounded, size: 15, color: C.green),
+                      const SizedBox(width: 4),
+                      const Text('In your fee', style: TextStyle(color: C.green, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    ]),
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFEFEEE9), borderRadius: BorderRadius.circular(14)), child: Text(s(course['cat']), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+                      const SizedBox(width: 10),
+                      const Icon(Icons.schedule_rounded, size: 15, color: C.muted),
+                      const SizedBox(width: 4),
+                      Text('${course['months']} months', style: const TextStyle(color: C.muted, fontSize: 12.5)),
+                    ]),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A round icon with a label under it, used for the "Explore" grid on the home screen.
+class ServiceTile extends StatelessWidget {
+  const ServiceTile(this.icon, this.label, {super.key, this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 56, height: 56, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: C.line), boxShadow: [BoxShadow(color: C.ink.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 3))]), child: Icon(icon, color: C.goldDark, size: 26)),
+            const SizedBox(height: 7),
+            Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, height: 1.2)),
+          ]),
+        ),
+      );
 }

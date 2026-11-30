@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,123 +8,172 @@ import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/partner.dart';
 import 'finder_screen.dart';
-import 'more_screen.dart' show showCallback;
+import 'more_screen.dart' show VerifyScreen, showCallback;
+import 'info_screens.dart';
+import 'track_screen.dart';
 import 'partners_screen.dart';
 import 'program_detail.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onTab});
   final void Function(int) onTab;
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final pc = PageController();
+  int page = 0;
+  Timer? timer;
+
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !pc.hasClients) return;
+      pc.animateToPage((page + 1) % 3, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    pc.dispose();
+    super.dispose();
+  }
+
+  Widget _banner({required Widget child, required List<Color> colors}) => Container(
+        margin: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors), borderRadius: BorderRadius.circular(18)),
+        child: ClipRRect(borderRadius: BorderRadius.circular(18), child: Stack(children: [const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: OrbitPainter()))), Padding(padding: const EdgeInsets.all(20), child: child)])),
+      );
 
   @override
   Widget build(BuildContext context) {
     final st = context.watch<AppStore>();
+    final onTab = widget.onTab;
     final hero = st.cms['hero'] is Map ? Map<String, dynamic>.from(st.cms['hero'] as Map) : <String, dynamic>{};
     String pick(String k, String d) => s(hero[k]).isEmpty ? d : s(hero[k]);
     final title = pick('title', 'Start Your Career in Finance, Banking & Tech-Commerce');
     final highlight = pick('highlight', 'with Finsang 360°');
-    final lead = pick('lead', 'One program, 5+ career tracks. Structured learning, live projects and mentor support, with career guidance and placement assistance.')
-        .replaceAll('{months}', '3').replaceAll('{fee}', st.rupees(st.fee)).replaceAll('{count}', '5+');
     final stories = asList(st.cms['stories']).where((x) => s(x['name']).isNotEmpty && s(x['quote']).isNotEmpty).toList();
-    final partners = st.partners;
     final ann = st.cms['announcement'] is Map ? Map<String, dynamic>.from(st.cms['announcement'] as Map) : <String, dynamic>{};
-
     final off = st.mrp > st.fee ? ((1 - st.fee / st.mrp) * 100).round() : 0;
+
     return Body(onRefresh: st.bootstrap, pad: 0, children: [
       if (ann['enabled'] != false)
         Container(
-          decoration: const BoxDecoration(gradient: C.goldGrad),
+          color: const Color(0xFFFBF1D9),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-          child: Text(s(ann['text']).isEmpty ? '🎓 Admissions open for the next batch. Limited seats per program.' : s(ann['text']),
-              textAlign: TextAlign.center, style: const TextStyle(color: C.ink, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          child: Text(s(ann['text']).isEmpty ? '🎓 Admissions open for the next batch. Limited seats per program.' : s(ann['text']), textAlign: TextAlign.center, style: const TextStyle(color: C.goldDark, fontSize: 12.5, fontWeight: FontWeight.w700)),
         ),
+      const Gap(12),
+      SizedBox(
+        height: 252,
+        child: PageView(controller: pc, onPageChanged: (i) => setState(() => page = i), children: [
+          _banner(colors: const [Color(0xFF26231A), Color(0xFF0C0C0A)], child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const TagChip('FINSANG 360° CAREER PROGRAM', kind: 'a'),
+            const Gap(10),
+            Text(title, maxLines: 3, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, height: 1.2, fontSize: 21)),
+            Text(highlight, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: C.goldBright, fontSize: 21)),
+            const Spacer(),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              if (st.mrp > st.fee) Text(st.rupees(st.mrp), style: const TextStyle(color: Color(0xFF8F8D85), decoration: TextDecoration.lineThrough)),
+              if (st.mrp > st.fee) const SizedBox(width: 8),
+              Text(st.rupees(st.fee), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: C.goldBright, fontSize: 24)),
+              const SizedBox(width: 8),
+              if (off > 0) Container(margin: const EdgeInsets.only(bottom: 3), padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3), decoration: BoxDecoration(color: C.green, borderRadius: BorderRadius.circular(6)), child: Text('$off% OFF', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11))),
+              const Spacer(),
+              FilledButton(onPressed: () => onTab(3), style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12)), child: const Text('APPLY')),
+            ]),
+          ])),
+          _banner(colors: const [Color(0xFF2B2A33), Color(0xFF111118)], child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const TagChip('TRACK FINDER', kind: 'a'),
+            const Gap(10),
+            Text('Not sure which track suits you?', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, fontSize: 21)),
+            const Gap(8),
+            const Text('Answer four quick questions and we will suggest where to focus.', style: TextStyle(color: Color(0xFFBDBAB0), height: 1.45)),
+            const Spacer(),
+            FilledButton.icon(onPressed: () => pushPage(context, const FinderScreen()), icon: const Icon(Icons.auto_awesome_rounded, size: 18), label: const Text('FIND MY TRACK')),
+          ])),
+          _banner(colors: const [Color(0xFF3A2F12), Color(0xFF14110A)], child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const TagChip('ONE PROGRAM · 4 ORGANIZATIONS', kind: 'a'),
+            const Gap(10),
+            Text('Learn with industry partners', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, fontSize: 21)),
+            const Gap(8),
+            const Text('Finsang, GrainZap, Growtech and SkyWorlds bring real projects, mentors and hiring conversations.', style: TextStyle(color: Color(0xFFD0CDC2), height: 1.45)),
+            const Spacer(),
+            FilledButton.icon(onPressed: () => onTab(2), icon: const Icon(Icons.handshake_rounded, size: 18), label: const Text('MEET THE PARTNERS')),
+          ])),
+        ]),
+      ),
+      const Gap(8),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (var i = 0; i < 3; i++) AnimatedContainer(duration: const Duration(milliseconds: 250), margin: const EdgeInsets.symmetric(horizontal: 3), width: i == page ? 22 : 7, height: 7, decoration: BoxDecoration(color: i == page ? C.gold : const Color(0xFFD8D5C8), borderRadius: BorderRadius.circular(7)))]),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        child: FadeIn(
-          child: FCard(
-            dark: true,
-            pad: 22,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const TagChip('FINSANG 360° CAREER PROGRAM', kind: 'a'),
-              const Gap(16),
-              Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, height: 1.18)),
-              ShaderMask(
-                shaderCallback: (r) => C.goldGrad.createShader(r),
-                child: Text(highlight, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, height: 1.3)),
-              ),
-              const Gap(12),
-              Text(lead, style: const TextStyle(color: Color(0xFFD0CDC2), height: 1.55)),
-              const Gap(18),
-              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                if (st.mrp > st.fee) Text(st.rupees(st.mrp), style: const TextStyle(color: Color(0xFF8F8D85), decoration: TextDecoration.lineThrough, fontSize: 16)),
-                if (st.mrp > st.fee) const SizedBox(width: 10),
-                Text(st.rupees(st.fee), style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: C.goldBright)),
-                const SizedBox(width: 10),
-                if (off > 0) Container(margin: const EdgeInsets.only(bottom: 6), padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: C.green, borderRadius: BorderRadius.circular(8)), child: Text('$off% OFF', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5))),
-              ]),
-              const Text('one-time fee · all 5+ tracks', style: TextStyle(color: Color(0xFF9F9C91), fontSize: 12.5)),
-              const Gap(18),
-              GoldButton(text: 'APPLY NOW', icon: Icons.arrow_forward_rounded, onTap: () => onTab(2)),
-              const Gap(10),
-              OutlinedButton(
-                onPressed: () => pushPage(context, const FinderScreen()),
-                style: OutlinedButton.styleFrom(foregroundColor: C.goldBright, side: const BorderSide(color: C.gold), minimumSize: const Size.fromHeight(52)),
-                child: const Text('FIND MY TRACK'),
-              ),
-            ]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Heading('Explore'),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 4,
+            childAspectRatio: 0.82,
+            children: [
+              ServiceTile(Icons.school_rounded, 'Courses', onTap: () => onTab(1)),
+              ServiceTile(Icons.auto_awesome_rounded, 'Find my track', onTap: () => pushPage(context, const FinderScreen())),
+              ServiceTile(Icons.handshake_rounded, 'Partners', onTap: () => onTab(2)),
+              ServiceTile(Icons.rocket_launch_rounded, 'Founder Sprint', onTap: () => pushPage(context, const FounderScreen())),
+              ServiceTile(Icons.edit_note_rounded, 'Apply', onTap: () => onTab(3)),
+              ServiceTile(Icons.search_rounded, 'Track application', onTap: () => pushPage(context, const TrackScreen())),
+              ServiceTile(Icons.verified_rounded, 'Verify certificate', onTap: () => pushPage(context, const VerifyScreen())),
+              ServiceTile(Icons.support_agent_rounded, 'Call back', onTap: () => showCallback(context)),
+            ],
           ),
-        ),
-      ),
-      const Gap(14),
-      SizedBox(
-        height: 40,
-        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-          for (final t in ['✓ Verifiable certificate', '✓ Live projects', '✓ Mentor support', '✓ Placement assistance*'])
-            Container(margin: const EdgeInsets.only(right: 8), padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.line)), child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5))),
+          Heading('Skill Courses', sub: 'One fee unlocks every track', action: TextButton(onPressed: () => onTab(1), child: const Text('View all'))),
         ]),
+      ),
+      SizedBox(
+        height: 322,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: st.programs.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (c, i) {
+            final p = st.programs[i];
+            return FadeIn(index: i, child: CourseCard(width: 262, course: p, partner: st.partnerById(s(p['partner'])), onTap: () => pushPage(context, ProgramDetail(id: s(p['id'])))));
+          },
+        ),
       ),
       Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          FadeIn(
-            index: 1,
-            child: IntrinsicHeight(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(child: StatTile('${st.programs.length}', 'Career tracks', icon: Icons.layers_rounded)),
-                const Gap(10),
-                const Expanded(child: StatTile('3', 'Months', icon: Icons.schedule_rounded)),
-                const Gap(10),
-                Expanded(child: StatTile('${partners.isEmpty ? 4 : partners.length}', 'Partners', icon: Icons.handshake_rounded)),
-              ]),
-            ),
+          Center(child: Padding(padding: const EdgeInsets.only(top: 8), child: Text('Our Partners', style: Theme.of(context).textTheme.titleLarge))),
+          const Gap(12),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.9,
+            children: [
+              for (final p in st.partners)
+                FCard(
+                  pad: 12,
+                  onTap: () => onTab(2),
+                  child: Row(children: [
+                    PartnerLogo(p, size: 44),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(s(p['short']).isEmpty ? s(p['name']) : s(p['short']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                      Text(s(p['role']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.muted, fontSize: 11.5, height: 1.2)),
+                    ])),
+                  ]),
+                ),
+            ],
           ),
-          Heading('Choose your track', sub: 'One fee unlocks all tracks', action: TextButton(onPressed: () => onTab(1), child: const Text('See all'))),
-          SizedBox(
-            height: 190,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              itemCount: st.programs.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (c, i) {
-                final p = st.programs[i];
-                return FadeIn(index: i, child: TrackCard(width: 170, icon: s(p['icon']), name: s(p['name']), meta: '${p['months']} months · ${s(p['mode'])}', color: s(p['color']), onTap: () => pushPage(context, ProgramDetail(id: s(p['id'])))));
-              },
-            ),
-          ),
-          const Gap(20),
-          FCard(
-            dark: true,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const TagChip('TRACK FINDER', kind: 'a'),
-              const Gap(10),
-              Text('Not sure which track suits you?', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
-              const Gap(6),
-              const Text('Answer four quick questions and we will suggest where to focus.', style: TextStyle(color: Color(0xFFBDBAB0))),
-              const Gap(14),
-              GoldButton(text: 'FIND MY TRACK', icon: Icons.auto_awesome_rounded, onTap: () => pushPage(context, const FinderScreen())),
-            ]),
-          ),
+          Center(child: TextButton(onPressed: () => onTab(2), child: const Text('Meet all partners →'))),
           if (stories.isNotEmpty) ...[
             const Heading('Stories from our learners'),
             SizedBox(
@@ -142,10 +193,7 @@ class HomeScreen extends StatelessWidget {
                         Row(children: [
                           CircleAvatar(radius: 17, backgroundColor: C.ink, child: Text(s(x['name']).characters.first.toUpperCase(), style: const TextStyle(color: C.goldBright, fontWeight: FontWeight.w800))),
                           const SizedBox(width: 10),
-                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(s(x['name']), style: const TextStyle(fontWeight: FontWeight.w800)),
-                            Text([s(x['role']), s(x['city'])].where((e) => e.isNotEmpty).join(' · '), style: const TextStyle(color: C.muted, fontSize: 12.5)),
-                          ])),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s(x['name']), style: const TextStyle(fontWeight: FontWeight.w800)), Text([s(x['role']), s(x['city'])].where((e) => e.isNotEmpty).join(' · '), style: const TextStyle(color: C.muted, fontSize: 12.5))])),
                         ]),
                       ]),
                     ),
@@ -154,46 +202,7 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ],
-          const Gap(8),
-          FCard(
-            pad: 16,
-            child: Row(children: [
-              const IconTile(Icons.support_agent_rounded, size: 48),
-              const SizedBox(width: 14),
-              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Get free career guidance', style: TextStyle(fontWeight: FontWeight.w800)), Text('A counsellor will call you back.', style: TextStyle(color: C.muted, fontSize: 12.5))])),
-              FilledButton(onPressed: () => showCallback(context), style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)), child: const Text('CALL ME')),
-            ]),
-          ),
-          Heading('Our program partners', sub: '${st.partners.length} organizations, one program', action: TextButton(onPressed: () => pushPage(context, const PartnersScreen()), child: const Text('Meet all'))),
-          SizedBox(
-            height: 154,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              itemCount: st.partners.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (c, i) {
-                final p = st.partners[i];
-                return FadeIn(
-                  index: i,
-                  child: SizedBox(
-                    width: 190,
-                    child: FCard(
-                      onTap: () => pushPage(context, const PartnersScreen()),
-                      accent: true,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        PartnerLogo(p, size: 46),
-                        const Spacer(),
-                        Text(s(p['short']).isEmpty ? s(p['name']) : s(p['short']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
-                        Text(s(p['role']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.muted, fontSize: 12)),
-                      ]),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const Gap(8),
+          const Gap(14),
           const Center(child: Text('*Placement assistance is not a guarantee of employment.', style: TextStyle(color: C.muted, fontSize: 12), textAlign: TextAlign.center)),
         ]),
       ),

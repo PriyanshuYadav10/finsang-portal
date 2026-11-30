@@ -9,7 +9,8 @@ import '../../widgets/partner.dart';
 
 /// Partners & industry collaborators, like the website's Partners page, with the partnership enquiry form.
 class PartnersScreen extends StatelessWidget {
-  const PartnersScreen({super.key});
+  const PartnersScreen({super.key, this.embedded = false});
+  final bool embedded;
   @override
   Widget build(BuildContext context) {
     final st = context.watch<AppStore>();
@@ -17,9 +18,7 @@ class PartnersScreen extends StatelessWidget {
     final lead = ps.isEmpty ? null : ps.first;
     final rest = ps.skip(1).toList();
     final names = rest.map((p) => s(p['short']).isEmpty ? s(p['name']) : s(p['short'])).toList();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Partners')),
-      body: Body(onRefresh: st.bootstrap, children: [
+    final body = Body(onRefresh: st.bootstrap, children: [
         FadeIn(
           child: FCard(
             dark: true,
@@ -39,8 +38,8 @@ class PartnersScreen extends StatelessWidget {
         for (var i = 0; i < ps.length; i++) Padding(padding: const EdgeInsets.only(bottom: 14), child: FadeIn(index: i, child: PartnerCard(ps[i], featured: i == 0))),
         const Heading('Partner with us', sub: 'Colleges, training partners and employers'),
         const PartnerEnquiryForm(),
-      ]),
-    );
+      ]);
+    return embedded ? body : Scaffold(appBar: AppBar(title: const Text('Partners')), body: body);
   }
 }
 

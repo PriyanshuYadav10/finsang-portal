@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/store.dart';
 import '../../widgets/common.dart';
 import '../../widgets/nav.dart';
-import '../notifications_screen.dart';
+import '../../widgets/top_bar.dart';
 import 'people_screen.dart';
 import 'reviews_screen.dart';
 import 'staff_more.dart';
@@ -32,15 +32,9 @@ class _StaffShellState extends State<StaffShell> {
       ('More', Icons.grid_view_rounded, const StaffMore()),
     ];
     if (tab >= tabs.length) tab = 0;
-    final roleName = switch (st.role) { 'admin' => 'Admin', 'hr' => 'HR', _ => 'Teacher' };
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 14,
-        title: Row(children: [const Logo(size: 32), const SizedBox(width: 10), Text(tabs[tab].$1)]),
-        actions: [const BellButton(), Padding(padding: const EdgeInsets.only(right: 14), child: Center(child: TagChip(roleName, kind: 'a')))],
-      ),
+      appBar: const TopBar(),
       body: IndexedStack(index: tab, children: [for (final t in tabs) t.$3]),
-      extendBody: true,
       bottomNavigationBar: FloatingNav(
         index: tab,
         onTap: (i) => setState(() => tab = i),

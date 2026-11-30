@@ -45,28 +45,13 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
         ]),
       ),
       const Gap(12),
-      Text('${list.length} programs', style: const TextStyle(color: C.muted)),
+      Heading('Skill Courses', sub: '${list.length} ${list.length == 1 ? 'course' : 'courses'} · one fee unlocks them all'),
       const Gap(8),
       if (list.isEmpty) const Empty('No programs match your search.'),
-      for (final p in list)
+      for (var i = 0; i < list.length; i++)
         Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: FadeIn(child: FCard(
-            accent: true,
-            onTap: () => pushPage(context, ProgramDetail(id: s(p['id']))),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(width: 56, height: 56, alignment: Alignment.center, decoration: BoxDecoration(color: hexColor(s(p['color'])), borderRadius: BorderRadius.circular(18)), child: Text(s(p['icon']), style: const TextStyle(fontSize: 28))),
-              const SizedBox(width: 14),
-              Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s(p['name']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                const Gap(4),
-                Text(s(p['short']), maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.muted, fontSize: 13, height: 1.4)),
-                const Gap(8),
-                Wrap(spacing: 6, children: [TagChip('${p['months']} months'), TagChip(s(p['mode'])), TagChip(s(p['cat']), kind: 'a')]),
-              ])),
-            ]),
-          )),
+          padding: const EdgeInsets.only(bottom: 14),
+          child: FadeIn(index: i, child: CourseCard(course: list[i], partner: st.partnerById(s(list[i]['partner'])), onTap: () => pushPage(context, ProgramDetail(id: s(list[i]['id']))))),
         ),
     ]);
   }

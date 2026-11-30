@@ -10,8 +10,9 @@ import '../../widgets/common.dart';
 const kQualifications = ['12th Pass', 'Diploma', 'B.Tech / B.E.', 'BCA / MCA', 'B.Com / M.Com', 'BBA / MBA', 'BA / MA', 'B.Sc / M.Sc', 'Other'];
 
 class ApplyScreen extends StatefulWidget {
-  const ApplyScreen({super.key, this.program, this.standalone = false});
+  const ApplyScreen({super.key, this.program, this.standalone = false, this.phone});
   final String? program;
+  final String? phone;
   final bool standalone;
   @override
   State<ApplyScreen> createState() => _ApplyScreenState();
@@ -30,6 +31,7 @@ class _ApplyScreenState extends State<ApplyScreen> {
   void initState() {
     super.initState();
     program = widget.program;
+    if ((widget.phone ?? '').isNotEmpty) phone.text = widget.phone!;
   }
 
   String? _req(String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
