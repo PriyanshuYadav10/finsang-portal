@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../core/store.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/partner.dart';
+import '../public/apply_screen.dart';
 import '../public/track_screen.dart';
 import 'forgot_screen.dart';
 
@@ -16,7 +18,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final email = TextEditingController();
   final pass = TextEditingController();
-  bool busy = false, show = false;
+  bool busy = false, show = false, staff = false;
   String? error;
 
   Future<void> _go() async {
@@ -42,68 +44,93 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: C.paper,
-        body: ListView(padding: EdgeInsets.zero, children: [
+  Widget build(BuildContext context) {
+    final st = context.watch<AppStore>();
+    final partners = st.partners.where((p) => p['id'] != 'finsang').toList();
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(title: const Text('Log in')),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(22, 18, 22, 28), children: [
+          Center(
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: C.goldGrad, boxShadow: [BoxShadow(color: C.gold.withValues(alpha: 0.35), blurRadius: 26, offset: const Offset(0, 10))]),
+              child: const Logo(size: 84),
+            ),
+          ),
+          const Gap(18),
+          Center(child: Text('Welcome back', style: Theme.of(context).textTheme.headlineMedium)),
+          const Gap(6),
+          Center(child: Text(staff ? 'Sign in with your staff account to manage learners, content and more.' : 'Sign in to continue learning, track your progress and get your certificate.', textAlign: TextAlign.center, style: const TextStyle(color: C.muted, height: 1.45))),
+          const Gap(20),
           Container(
-            decoration: const BoxDecoration(gradient: C.inkGrad, borderRadius: BorderRadius.vertical(bottom: Radius.circular(36))),
-            child: Stack(children: [
-              const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: OrbitPainter()))),
-              SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 24, 34),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 16),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Container(padding: const EdgeInsets.all(4), decoration: const BoxDecoration(shape: BoxShape.circle, gradient: C.goldGrad), child: const Logo(size: 58)),
-                        const Gap(18),
-                        Text('Welcome back', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white)),
-                        const Gap(6),
-                        const Text('Students, teachers, HR and admins\nlog in here.', style: TextStyle(color: Color(0xFFBDBAB0), height: 1.45)),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(color: const Color(0xFFF1F0EA), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              for (final e in [(false, 'Student', Icons.school_rounded), (true, 'Staff', Icons.badge_rounded)])
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => staff = e.$1),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      decoration: BoxDecoration(color: staff == e.$1 ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(9), boxShadow: staff == e.$1 ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 6, offset: const Offset(0, 2))] : null),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(e.$3, size: 18, color: staff == e.$1 ? C.goldDark : C.muted),
+                        const SizedBox(width: 6),
+                        Text(e.$2, style: TextStyle(fontWeight: FontWeight.w800, color: staff == e.$1 ? C.ink : C.muted)),
                       ]),
                     ),
-                  ]),
+                  ),
                 ),
-              ),
             ]),
           ),
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              TextField(controller: email, keyboardType: TextInputType.emailAddress, autocorrect: false, decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline_rounded))),
-              const Gap(14),
-              TextField(
-                controller: pass,
-                obscureText: !show,
-                onSubmitted: (_) => _go(),
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: const Icon(Icons.lock_outline_rounded),
-                  suffixIcon: IconButton(icon: Icon(show ? Icons.visibility_off_rounded : Icons.visibility_rounded), onPressed: () => setState(() => show = !show)),
-                ),
-              ),
-              if (error != null) ...[
-                const Gap(14),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: const Color(0xFFF7DAD7), borderRadius: BorderRadius.circular(R.btn)),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Icon(Icons.error_outline_rounded, color: C.red, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(error!, style: const TextStyle(color: C.red, fontWeight: FontWeight.w600))),
-                  ]),
-                ),
-                if (error!.contains('application')) TextButton(onPressed: () => pushPage(context, const TrackScreen()), child: const Text('Track my application')),
-              ],
-              const Gap(22),
-              GoldButton(text: busy ? 'LOGGING IN…' : 'LOG IN', icon: Icons.login_rounded, busy: busy, onTap: busy ? null : _go),
-              const Gap(6),
-              Center(child: TextButton(onPressed: () => pushPage(context, const ForgotScreen()), child: const Text('Forgot password?'))),
-            ]),
+          const Gap(18),
+          TextField(controller: email, keyboardType: TextInputType.emailAddress, autocorrect: false, decoration: InputDecoration(labelText: 'Email', hintText: staff ? 'name@finsang.in' : 'The email you applied with', prefixIcon: const Icon(Icons.mail_outline_rounded))),
+          const Gap(14),
+          TextField(
+            controller: pass,
+            obscureText: !show,
+            onSubmitted: (_) => _go(),
+            decoration: InputDecoration(
+              labelText: 'Password',
+              prefixIcon: const Icon(Icons.lock_outline_rounded),
+              suffixIcon: IconButton(icon: Icon(show ? Icons.visibility_off_rounded : Icons.visibility_rounded), onPressed: () => setState(() => show = !show)),
+            ),
           ),
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => pushPage(context, const ForgotScreen()), child: const Text('Forgot password?'))),
+          if (error != null) ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: const Color(0xFFF7DAD7), borderRadius: BorderRadius.circular(R.btn)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.error_outline_rounded, color: C.red, size: 20),
+                const SizedBox(width: 10),
+                Expanded(child: Text(error!, style: const TextStyle(color: C.red, fontWeight: FontWeight.w600))),
+              ]),
+            ),
+            if (error!.contains('application')) TextButton(onPressed: () => pushPage(context, const TrackScreen()), child: const Text('Track my application')),
+            const Gap(8),
+          ],
+          GoldButton(text: busy ? 'LOGGING IN…' : 'LOG IN', icon: Icons.login_rounded, busy: busy, onTap: busy ? null : _go),
+          const Gap(22),
+          Row(children: [const Expanded(child: Divider()), Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(staff ? 'Not staff?' : 'New to Finsang?', style: const TextStyle(color: C.muted, fontSize: 12.5, fontWeight: FontWeight.w600))), const Expanded(child: Divider())]),
+          const Gap(14),
+          if (!staff) ...[
+            OutlinedButton.icon(onPressed: () => pushPage(context, const ApplyScreen(standalone: true)), icon: const Icon(Icons.edit_note_rounded), label: const Text('APPLY FOR THE PROGRAM')),
+            const Gap(10),
+            OutlinedButton.icon(onPressed: () => pushPage(context, const TrackScreen()), icon: const Icon(Icons.search_rounded), label: const Text('TRACK MY APPLICATION')),
+          ] else
+            const Text('Staff accounts are created by an administrator. If you cannot sign in, ask the admin to check your role and access.', textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontSize: 12.5, height: 1.45)),
+          if (partners.isNotEmpty) ...[
+            const Gap(26),
+            const Center(child: Text('IN ASSOCIATION WITH', style: TextStyle(color: C.muted, fontWeight: FontWeight.w800, fontSize: 10.5, letterSpacing: 1.6))),
+            const Gap(10),
+            Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: [for (final p in partners) PartnerLogo(p, size: 40)]),
+          ],
         ]),
-      );
+      ),
+    );
+  }
 }
