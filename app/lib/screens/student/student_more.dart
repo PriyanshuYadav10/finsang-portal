@@ -394,9 +394,9 @@ class _PasswordScreenState extends State<PasswordScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Change password')),
         body: Body(children: [
-          TextField(controller: cur, obscureText: true, decoration: const InputDecoration(labelText: 'Current password')),
+          PwField(controller: cur, label: 'Current password'),
           const Gap(12),
-          TextField(controller: nw, obscureText: true, decoration: const InputDecoration(labelText: 'New password (min 8)')),
+          PwField(controller: nw, label: 'New password (min 8)'),
           const Gap(16),
           SizedBox(width: double.infinity, child: FilledButton(onPressed: busy ? null : _go, child: Text(busy ? 'SAVING…' : 'CHANGE PASSWORD'))),
         ]),

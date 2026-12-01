@@ -487,3 +487,32 @@ class ServiceTile extends StatelessWidget {
         ),
       );
 }
+
+/// A password box with a show / hide eye.
+class PwField extends StatefulWidget {
+  const PwField({super.key, required this.controller, required this.label, this.validator});
+  final TextEditingController controller;
+  final String label;
+  final String? Function(String?)? validator;
+  @override
+  State<PwField> createState() => _PwFieldState();
+}
+
+class _PwFieldState extends State<PwField> {
+  bool show = false;
+  @override
+  Widget build(BuildContext context) => TextFormField(
+        controller: widget.controller,
+        obscureText: !show,
+        validator: widget.validator,
+        decoration: InputDecoration(
+          labelText: widget.label,
+          counterText: '',
+          suffixIcon: IconButton(
+            tooltip: show ? 'Hide password' : 'Show password',
+            icon: Icon(show ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+            onPressed: () => setState(() => show = !show),
+          ),
+        ),
+      );
+}

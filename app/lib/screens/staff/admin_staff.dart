@@ -272,7 +272,7 @@ class _StaffUserFormState extends State<StaffUserForm> {
               onChanged: isSelf ? null : (v) => _setRole(v ?? role),
             ),
             const Gap(12),
-            TextField(controller: password, obscureText: true, decoration: InputDecoration(labelText: editing ? 'Reset password (optional, min 8)' : 'Password (min 8)')),
+            PwField(controller: password, label: editing ? 'Reset password (optional, min 8)' : 'Password (min 8)'),
           ]),
         ),
         const Gap(14),

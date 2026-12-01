@@ -1485,3 +1485,8 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 .ckx-btn i{grid-row:auto;align-self:center}.ckx-btn b,.ckx-btn small{align-self:center;margin:0}
 .ckx-btn.in,.ckx-btn.out,.ckx-btn.fin,.ckx-btn.off{box-shadow:none}
 .ckx-btn.fin small{opacity:.8;margin-left:2px}
+
+/* password eye */
+.pwf{position:relative;display:block}.pwf input{padding-right:44px!important;width:100%}
+.pwe{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;background:none;color:#6f6d66;cursor:pointer;display:grid;place-items:center;border-radius:8px}
+.pwe:hover{color:#9a7a2e;background:rgba(212,179,106,.15)}

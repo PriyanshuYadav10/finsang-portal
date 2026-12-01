@@ -163,3 +163,18 @@ FS.dlCert=c=>{const f=document.createElement('iframe');f.style.cssText='position
  const l=d.querySelector('link');let done=false;const once=()=>{if(!done){done=true;setTimeout(go,300)}};l.onload=once;l.onerror=once;setTimeout(once,2500)};
 FS.printCert=c=>{FS.modal(`<h3>Certificate ${c.id}</h3>${FS.certHtml(c)}<div class="row" style="margin-top:16px"><button class="btn btn-p" onclick='FS.dlCert(${JSON.stringify(c).replace(/'/g,"&#39;")})'>Download / Print as PDF</button><button class="btn btn-o" onclick="FS.closeModal()">Close</button></div><p class="hint" style="margin-top:8px">Choose "Save as PDF" in the print dialog.</p>`,true)};
 })();
+
+/* show / hide eye on every password box (login, apply form, reset, change password, add staff) */
+(function(){
+ const eye='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+ const off='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19c-6.4 0-10-7-10-7a18 18 0 0 1 5.1-5.9M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-2.2 3.2M1 1l22 22"/></svg>';
+ function wrap(i){
+  if(i.dataset.eye||i.type!=='password')return;i.dataset.eye='1';
+  const w=document.createElement('span');w.className='pwf';i.parentNode.insertBefore(w,i);w.appendChild(i);
+  const b=document.createElement('button');b.type='button';b.className='pwe';b.setAttribute('aria-label','Show password');b.innerHTML=eye;
+  b.onclick=()=>{const sh=i.type==='password';i.type=sh?'text':'password';b.innerHTML=sh?off:eye;b.setAttribute('aria-label',sh?'Hide password':'Show password')};
+  w.appendChild(b)}
+ const scan=()=>document.querySelectorAll('input[type=password]:not([data-eye])').forEach(wrap);
+ new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('DOMContentLoaded',scan);
+})();

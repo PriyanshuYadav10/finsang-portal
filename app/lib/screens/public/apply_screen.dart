@@ -69,7 +69,7 @@ class _ApplyScreenState extends State<ApplyScreen> {
 
   Widget _field(String label, TextEditingController c, {TextInputType? type, bool pw = false, int lines = 1, String? Function(String?)? v, int? max}) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: TextFormField(controller: c, keyboardType: type, obscureText: pw, maxLines: lines, maxLength: max, validator: v ?? _req, decoration: InputDecoration(labelText: label, counterText: '')),
+        child: pw ? PwField(controller: c, label: label, validator: v ?? _req) : TextFormField(controller: c, keyboardType: type, obscureText: false, maxLines: lines, maxLength: max, validator: v ?? _req, decoration: InputDecoration(labelText: label, counterText: '')),
       );
 
   @override
