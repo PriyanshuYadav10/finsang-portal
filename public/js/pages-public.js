@@ -147,7 +147,9 @@ A.qz=(act,v)=>{const Q=FS.quizDef(),s=FS.ui.qz||(FS.ui.qz={s:0,a:{}});
   el.innerHTML=`<div class="qres"><span class="pill dk">Your best match</span><h3>${E(best.icon)} ${E(best.name)}</h3><p>${E(best.short)}</p><div class="meta"><span class="tag">⏱ ${best.months} months</span><span class="tag g">${E(best.mode)}</span></div>
    <div class="row" style="gap:10px;margin-top:20px;flex-wrap:wrap"><a class="btn btn-a" href="#/programs/${best.id}">View program →</a><button class="btn btn-w" onclick="A.enroll('${best.id}')">Enroll now</button><button class="btn btn-w" onclick="A.qz('reset')">Retake quiz</button></div></div>`;FS.fixLinks(el);return}
  const q=Q[s.s];
- el.innerHTML=`<div class="qstep"><b class="qk">${s.s+1}/${Q.length}</b><h3>${q.q}</h3><div class="qopts stg">${q.o.map((o,i)=>`<button class="qo ${s.a[q.k]===o?'on':''}" data-v="${E(o)}" onclick="A.qz('pick',this.dataset.v)"><i></i>${E(o)}</button>`).join('')}</div>
+ const ico=o=>{const t=String(o).toLowerCase();return [['tech','💻'],['market','📣'],['design','🎨'],['financ','🏦'],['bank','🏦'],['commerce','🛒'],['entre','🚀'],['online','🖥️'],['offline','🏫'],['classroom','🏫'],['hybrid','🔀'],['self','📖'],['live','🎥'],['weekend','📅']].find(x=>t.includes(x[0]))?.[1]||'🎓'};
+ const prog=`<div class="qprog">${Q.map((_,i)=>`<i class="${i<s.s?'d':i===s.s?'c':''}"></i>`).join('')}</div>`;
+ el.innerHTML=`${prog}<div class="qstep"><b class="qk">Question ${s.s+1} of ${Q.length}</b><h3>${q.q}</h3><div class="qopts stg">${q.o.map(o=>`<button class="qo ${s.a[q.k]===o?'on':''}" data-v="${E(o)}" onclick="A.qz('pick',this.dataset.v)"><em>${ico(o)}</em><span>${E(o)}</span><i></i></button>`).join('')}</div>
   <div class="qnav"><button class="btn btn-w btn-sm" onclick="A.qz('back')" ${s.s?'':'disabled'}>← Back</button><button class="btn btn-a btn-sm" onclick="A.qz('next')" ${s.a[q.k]?'':'disabled'}>${s.s===Q.length-1?'See my match':'Next'} →</button></div></div>`;
  FS.stagger(el)};
 const wv=(t,k0)=>String(t).split(' ').filter(Boolean).map((w,i)=>`<span class="w" style="--k:${k0+i}">${E(w)}</span>`).join(' ');
@@ -230,8 +232,9 @@ FS.route('/',()=>{
   <div class="ptabs"><button class="on" data-c="" onclick="A.homeCat('')">All programs</button>${cats.map(c=>`<button data-c="${E(c)}" onclick="A.homeCat(this.dataset.c)">${E(c)}</button>`).join('')}</div>
   <div class="grid g3 stg pgrid" id="pgrid">${progs.map(FS.programCard).join('')}</div><div style="text-align:center;margin-top:34px"><a href="#/programs" class="btn btn-o">View all programs <span class="ar">→</span></a></div></div></section>
 
- <section class="sec qzs"><div class="grid-bg"></div><div class="wrap rv qz-in"><div class="qz-l"><span class="pill dk">Program finder</span><h2>Unsure which program fits you?</h2><p>Take our 2-question quiz and we will point you to a track.</p><div id="quiz" class="quiz"></div></div>
-  <div class="qz-r" aria-hidden="true"><div class="arch sm"><span>🎯</span></div><div class="orbit r1"></div></div></div></section>
+ <section class="sec qzs"><div class="grid-bg"></div><div class="wrap rv qz-in"><div class="qz-l"><span class="pill dk">Program finder</span><h2>Unsure which program <mark>fits you?</mark></h2><p>Take our quick quiz and we will point you to the right track.</p>
+  <ul class="qben"><li><b>2</b><span>quick questions, under a minute</span></li><li><b>1</b><span>track matched to your interest</span></li><li><b>0</b><span>cost: counselling is free</span></li></ul></div>
+  <div class="qcard"><div id="quiz" class="quiz"></div></div></div></section>
 
  <section class="sec alt"><div class="wrap rv"><div class="sec-head"><span class="pill">Why Finsang</span><h2>${FS.hl(C.home.whyTitle)}</h2></div>
   <div class="bento stg">${hl.map((h,i)=>`<div class="bn ${i===0?'big':''}" role="button" tabindex="0" onclick="A.why(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();A.why(${i})}"><i>${h[0]}</i><h3>${h[1]}</h3><p>${h[2]}</p><span class="bn-m">Learn more <b>→</b></span></div>`).join('')}</div></div></section>
