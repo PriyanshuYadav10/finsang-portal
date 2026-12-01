@@ -24,6 +24,13 @@ subprojects {
         }
     }
 }
+// Android's release-time "lint vital" check crashes on some machines (JDK 17: NoSuchMethodError List.removeLast)
+// while reading plugin sources. It only reports problems, so it is switched off for every module.
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital") || name == "lintVitalRelease") enabled = false
+    }
+}
 subprojects {
     project.evaluationDependsOn(":app")
 }
