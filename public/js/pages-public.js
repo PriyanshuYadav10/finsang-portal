@@ -214,11 +214,14 @@ FS.route('/',()=>{
    <p class="lead">${E(FS.fx(H.lead))}</p>
    <div class="hx-ctas"><a href="#" onclick="A.enroll();return false" class="btn btn-p">Enroll Now <span class="ar">→</span></a><a href="#/programs" class="btn btn-o">Explore programs</a></div>
    <div class="leadc"><h3>Get professional guidance!</h3>${FS.leadForm('leadh')}</div></div>
-   <div class="hx2-r" aria-hidden="true"><div class="arch"><img src="img/logo.png" alt=""></div><div class="orbit r1"></div><div class="orbit r2"></div>
-    <div class="fcw" style="--d:26;left:0;top:4%"><div class="fc fc-t">${FS.orgMark('finsang')}<div><small>Track</small><b>Banking &amp; Loan Operations</b><span>Finsang</span></div></div></div>
-    <div class="fcw" style="--d:-34;right:0;top:25%"><div class="fc fc-t">${FS.orgMark('grainzap')}<div><small>Track</small><b>IT &amp; Software Solutions</b><span>GrainZap</span></div></div></div>
-    <div class="fcw" style="--d:22;left:0;bottom:27%"><div class="fc fc-t">${FS.orgMark('growth')}<div><small>Track</small><b>E commerce Operations</b><span>Growtech</span></div></div></div>
-    <div class="fcw" style="--d:-18;right:0;bottom:4%"><div class="fc fc-t">${FS.orgMark('skyworlds')}<div><small>Track</small><b>Financial Services</b><span>SkyWorlds India Digital Solutions</span></div></div></div></div></div>
+   <div class="hx2-r"><aside class="pnl"><div class="pnl-h"><img src="img/logo.png" alt=""><div><small>Finsang 360°</small><b>Choose your career track</b></div></div>
+    <div class="pnl-l">
+     <a href="#/programs" class="pr">${FS.orgMark('finsang')}<div><b>Banking &amp; Loan Operations</b><span>Finsang</span></div><i>→</i></a>
+     <a href="#/programs" class="pr">${FS.orgMark('grainzap')}<div><b>IT &amp; Software Solutions</b><span>GrainZap</span></div><i>→</i></a>
+     <a href="#/programs" class="pr">${FS.orgMark('growth')}<div><b>E commerce Operations</b><span>Growtech</span></div><i>→</i></a>
+     <a href="#/programs" class="pr">${FS.orgMark('skyworlds')}<div><b>Financial Services</b><span>SkyWorlds India Digital Solutions</span></div><i>→</i></a></div>
+    <div class="pnl-f"><div><b>5+</b><span>Career tracks</span></div><div><b>${mr}</b><span>Months</span></div><div><b>✓</b><span>Certificate</span></div></div>
+    <a href="#/programs" class="pnl-c">Explore all programs <span>→</span></a></aside></div></div>
   <div class="wrap hx2-b rv"><div class="feat"><span>✓ Verifiable certificate</span><span>✓ Live projects</span><span>✓ Mentor support</span><span>✓ Placement assistance*</span></div>
    <div class="stats2">${st(5,'Career tracks','+')}<div class="hs"><b>${mr}</b><span>Months of learning</span></div>${st(fl(lessons,10),'Video lessons','+')}${st(fl(qn,5),'Practice questions','+')}${st(Object.keys(FS.ORGS).length,'Industry partners')}</div></div></section>
 
