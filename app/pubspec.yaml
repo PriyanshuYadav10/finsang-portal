@@ -35,3 +35,6 @@ flutter:
   assets:
     - assets/logo.png
     - assets/defaults.json
+
+dependency_overrides:
+  image: 4.8.0
