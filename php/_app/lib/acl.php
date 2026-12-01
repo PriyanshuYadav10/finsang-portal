@@ -277,6 +277,7 @@ function clean_site_content($c): array {
   $pairs = fn($v, $n, $a, $b) => array_values(array_filter(array_map(function ($x) use ($t, $a, $b) { $x = arr($x); return [$t($x[0] ?? '', $a), $t($x[1] ?? '', $b)]; }, array_slice(arr($v), 0, $n)), fn($x) => $x[0] !== ''));
   $g = fn($a, $k) => is_array($a) ? ($a[$k] ?? null) : null;
   $o = [];
+  if (isset($c['welcome']) && is_array($c['welcome'])) { $o['welcome'] = ['enabled' => ($c['welcome']['enabled'] ?? true) !== false]; }
   if (!empty($c['announcement']) && is_array($c['announcement'])) { $a = $c['announcement']; $o['announcement'] = ['enabled' => ($a['enabled'] ?? true) !== false, 'text' => $t($a['text'] ?? '', 200), 'cta' => $t($a['cta'] ?? '', 40)]; }
   if (!empty($c['hero']) && is_array($c['hero'])) { $h = $c['hero']; $o['hero'] = ['eyebrow' => $t($h['eyebrow'] ?? '', 120), 'title' => $t($h['title'] ?? '', 120), 'highlight' => $t($h['highlight'] ?? '', 80), 'lead' => $t($h['lead'] ?? '', 600)]; }
   if (!empty($c['home']) && is_array($c['home'])) { $h = $c['home']; $o['home'] = ['progTitle' => $t($h['progTitle'] ?? '', 140), 'progSub' => $t($h['progSub'] ?? '', 240), 'whyTitle' => $t($h['whyTitle'] ?? '', 140), 'ctaTitle' => $t($h['ctaTitle'] ?? '', 140), 'ctaText' => $t($h['ctaText'] ?? '', 240)]; }

@@ -74,7 +74,7 @@ function aWebsite(){
  const tab=WTABS.some(t=>t[0]===FS.ui.wtab)?FS.ui.wtab:'home',C=FS.C(),S=FS.state.site,ps=FS.programs();
  let form='';
  if(tab==='home'){const N=C.announcement,H=C.hero,Hm=C.home;
-  form=`<h3>Top banner</h3><label class="chk1" style="margin:8px 0 12px"><input type="checkbox" name="annOn" ${N.enabled?'checked':''}> Show the banner at the top of the home page</label>${wi('annText','Text',N.text)}${wi('annCta','Button text (leave empty for no button)',N.cta,{max:40})}
+  form=`<h3>Welcome voice</h3><label class="chk1" style="margin:8px 0 4px"><input type="checkbox" name="wvOn" ${(C.welcome||{}).enabled===false?'':'checked'}> Play a short spoken welcome (with a small player, bottom-left) when a visitor opens the website</label><p class="hint" style="margin:0 0 16px">Browsers only allow sound after the visitor's first click, tap or scroll, so it starts at that moment. It plays once per visit.</p><h3>Top banner</h3><label class="chk1" style="margin:8px 0 12px"><input type="checkbox" name="annOn" ${N.enabled?'checked':''}> Show the banner at the top of the home page</label>${wi('annText','Text',N.text)}${wi('annCta','Button text (leave empty for no button)',N.cta,{max:40})}
    <h3 style="margin-top:22px">Hero section</h3>${wi('eyebrow','Small label above the headline',H.eyebrow,{max:120})}<div class="frow">${wi('title','Headline',H.title,{max:120})}${wi('highlight','Highlighted line (gold)',H.highlight,{max:80})}</div>${wi('lead','Intro paragraph',H.lead,{area:1,rows:3,max:600})}
    <h3 style="margin-top:22px">Section headings</h3>${wi('progTitle','Programs heading',Hm.progTitle,{max:140,hint:'Wrap words in [[double brackets]] to highlight them.'})}${wi('progSub','Programs sub-heading',Hm.progSub,{max:240})}${wi('whyTitle','"Why us" heading',Hm.whyTitle,{max:140})}
    <div class="frow">${wi('ctaTitle','Final call-to-action heading',Hm.ctaTitle,{max:140})}${wi('ctaText','Final call-to-action text',Hm.ctaText,{max:240})}</div>`}
@@ -92,7 +92,7 @@ function aWebsite(){
  <aside class="card web-side"><h3>About this section</h3><p class="hint" style="margin:8px 0 14px">${WHINT[tab]}</p><a class="btn btn-p btn-sm" href="${WPREV[tab]}" target="_blank" rel="noopener">Open live page ↗</a>
   <p class="hint" style="margin-top:14px">Changes go live immediately for all visitors after you save.</p></aside></div>`}
 A.webSave=async(tab,e)=>{e.preventDefault();const f=document.getElementById('wf'),v=n=>f.elements[n]?f.elements[n].value:'';const c=Object.assign({},FS.state.content||{});
- if(tab==='home'){c.announcement={enabled:f.elements.annOn.checked,text:v('annText'),cta:v('annCta')};c.hero={eyebrow:v('eyebrow'),title:v('title'),highlight:v('highlight'),lead:v('lead')};
+ if(tab==='home'){c.welcome={enabled:f.elements.wvOn.checked};c.announcement={enabled:f.elements.annOn.checked,text:v('annText'),cta:v('annCta')};c.hero={eyebrow:v('eyebrow'),title:v('title'),highlight:v('highlight'),lead:v('lead')};
   c.home={progTitle:v('progTitle'),progSub:v('progSub'),whyTitle:v('whyTitle'),ctaTitle:v('ctaTitle'),ctaText:v('ctaText')}}
  else if(tab==='about')c.about={sub:v('sub'),intro:v('intro'),cards:rowsOf('rows').map(r=>({icon:r.icon,h:r.h,p:r.p}))};
 

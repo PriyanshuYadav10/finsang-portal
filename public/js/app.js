@@ -22,6 +22,7 @@ FS.mountPublic=(html,active)=>{
   <main class="view">${html}</main>${footer()}`;
   if(FS.chrome)FS.chrome();
   FS.polishPub();
+  if(FS.welcome)FS.welcome();
 };
 function footer(){const S=FS.state.site||{},org=String(FS.ORGS.finsang.name).replace(/\.+$/,''),yr=new Date().getFullYear();
  const ic={m:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',

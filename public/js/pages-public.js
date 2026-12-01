@@ -11,6 +11,7 @@ FS.programCard=p=>`<div class="card pc"><div class="top"><div class="pi" style="
 /* ---------- editable website content: built-in defaults + admin overrides (Admin -> Website Content) ---------- */
 FS.ORGS0=FS.ORGS0||JSON.parse(JSON.stringify(FS.ORGS));
 FS.CD=()=>({
+ welcome:{enabled:true},
  announcement:{enabled:true,text:'🎓 Admissions open for the next batch. Limited seats per program.',cta:'Apply now →'},
  hero:{eyebrow:'Finsang 360° Career Program',title:'Start Your Career in Finance, Banking & Tech-Commerce',highlight:'with Finsang 360°',lead:'One program, 5+ career tracks, {months} months. Structured learning, live projects, mentorship, certification, placement assistance and startup support, by Finsang India with GrainZap IT Solutions and Growtech Ecommerce Service.'},
  home:{progTitle:'Learn with a [[curriculum built around real roles]]',progSub:'Learn all 5+ tracks in 3 months. Pick your focus track and see exactly what you will learn, build and be assessed on.',whyTitle:'Everything you need to [[get career‑ready]]',ctaTitle:'Ready to launch your career?',ctaText:'One payment of {fee}. All {count} career tracks, plus startup support. Start learning today.'},
@@ -58,6 +59,34 @@ FS.chrome=()=>{if(window.__chrome)return;window.__chrome=1;
  const on=()=>{const h=document.documentElement,t=h.scrollTop||document.body.scrollTop,m=h.scrollHeight-h.clientHeight;const b=document.getElementById('sprog');if(b)b.style.transform=`scaleX(${m>0?t/m:0})`;const n=document.querySelector('.nav');if(n)n.classList.toggle('sc',t>12)};
  window.addEventListener('scroll',on,{passive:true});on();
  window.addEventListener('pointermove',e=>{const h=document.querySelector('.hx2');if(!h||innerWidth<960)return;const r=h.getBoundingClientRect();if(r.bottom<0)return;h.style.setProperty('--mx',((e.clientX/innerWidth)-.5).toFixed(3));h.style.setProperty('--my',((e.clientY/innerHeight)-.5).toFixed(3))},{passive:true})};
+
+/* Welcome voice: a small player (bottom-left) that starts by itself. Browsers only allow sound after the visitor's first
+   click, tap, key or scroll, so we try straight away and otherwise start on that first action. Plays once per visit. */
+FS.welcome=()=>{
+ let W={};try{W=FS.C().welcome||{}}catch(e){}
+ if(W.enabled===false||document.getElementById('wv'))return;
+ const SS=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},SET=k=>{try{sessionStorage.setItem(k,'1')}catch(e){}};
+ if(SS('fs_wv'))return;
+ const el=document.createElement('div');el.id='wv';el.className='wv';
+ el.innerHTML='<button class="wv-b" id="wvp" aria-label="Play or pause the welcome message"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" class="wv-pl"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" class="wv-pa"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><div class="wv-t"><small>FINSANG</small><b>Welcome to Finsang 360°</b><div class="wv-bar"><i id="wvb"></i></div></div><button class="wv-x" id="wvx" aria-label="Close">×</button>';
+ document.body.appendChild(el);
+ const a=new Audio('audio/welcome.m4a');a.preload='auto';
+ const sync=()=>el.classList.toggle('on',!a.paused);
+ a.addEventListener('play',sync);a.addEventListener('pause',sync);
+ a.addEventListener('timeupdate',()=>{const b=document.getElementById('wvb');if(b&&a.duration)b.style.width=(a.currentTime/a.duration*100)+'%'});
+ a.addEventListener('ended',()=>{SET('fs_wv');setTimeout(()=>el.classList.add('out'),1800)});
+ const gone=()=>{a.pause();SET('fs_wv');el.classList.add('out');setTimeout(()=>el.remove(),400)};
+ document.getElementById('wvx').onclick=gone;
+ document.getElementById('wvp').onclick=()=>{unlock();a.paused?a.play().catch(()=>{}):a.pause()};
+ const evs=['pointerdown','keydown','touchstart','wheel','scroll'];
+ function unlock(){evs.forEach(e=>window.removeEventListener(e,start,true))}
+ function start(e){if(e.target&&e.target.closest&&e.target.closest('#wv'))return;unlock();if(a.paused&&!a.ended)a.play().catch(()=>{})}
+ evs.forEach(e=>window.addEventListener(e,start,{capture:true,passive:true}));
+ const p=a.play();if(p&&p.then)p.then(unlock).catch(()=>{});
+ /* keep it to the public site: hide while someone is in a dashboard */
+ const chk=()=>{const inside=/^#\/(admin|student|trainer|hr)/.test(location.hash);if(inside&&!a.paused)a.pause();el.style.display=inside?'none':''};
+ window.addEventListener('hashchange',chk);chk();
+};
 A.annClose=()=>{try{sessionStorage.setItem('fs_ann','1')}catch(e){}const a=document.getElementById('annc');if(a)a.remove()};
 A.homeCat=c=>{FS.ui.hc=c;const g=document.getElementById('pgrid');if(!g)return;
  g.innerHTML=FS.programs().filter(p=>!c||p.cat===c).map(FS.programCard).join('');FS.fixLinks(g);FS.stagger(g.parentNode);
