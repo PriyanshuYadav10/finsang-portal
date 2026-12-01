@@ -212,13 +212,13 @@ FS.route('/',()=>{
    <span class="pill">✦ ${E(H.eyebrow)}</span>
    <h1>${wv(H.title,0)} <em class="hl">${wv(H.highlight,String(H.title).split(' ').filter(Boolean).length)}</em></h1>
    <p class="lead">${E(FS.fx(H.lead))}</p>
-   <div class="leadc"><h3>Get professional guidance!</h3>${FS.leadForm('leadh')}</div>
-   <div class="hx-ctas"><a href="#" onclick="A.enroll();return false" class="btn btn-p">Enroll Now <span class="ar">→</span></a><a href="#/programs" class="btn btn-o">Explore programs</a></div></div>
+   <div class="hx-ctas"><a href="#" onclick="A.enroll();return false" class="btn btn-p">Enroll Now <span class="ar">→</span></a><a href="#/programs" class="btn btn-o">Explore programs</a></div>
+   <div class="leadc"><h3>Get professional guidance!</h3>${FS.leadForm('leadh')}</div></div>
    <div class="hx2-r" aria-hidden="true"><div class="arch"><img src="img/logo.png" alt=""></div><div class="orbit r1"></div><div class="orbit r2"></div>
-    <div class="fcw" style="--d:26;left:-2%;top:5%"><div class="fc fc-t">${FS.orgMark('finsang')}<div><small>Track</small><b>Banking &amp; Loan Operations</b><span>Finsang</span></div></div></div>
-    <div class="fcw" style="--d:-34;right:-4%;top:27%"><div class="fc fc-t">${FS.orgMark('grainzap')}<div><small>Track</small><b>IT &amp; Software Solutions</b><span>GrainZap</span></div></div></div>
-    <div class="fcw" style="--d:22;left:0%;bottom:26%"><div class="fc fc-t">${FS.orgMark('growth')}<div><small>Track</small><b>E commerce Operations</b><span>Growtech</span></div></div></div>
-    <div class="fcw" style="--d:-18;right:4%;bottom:0%"><div class="fc fc-t">${FS.orgMark('skyworlds')}<div><small>Track</small><b>Financial Services</b><span>SkyWorlds India Digital Solutions Pvt. Ltd.</span></div></div></div></div></div>
+    <div class="fcw" style="--d:26;left:0;top:2%"><div class="fc fc-t">${FS.orgMark('finsang')}<div><small>Track</small><b>Banking &amp; Loan Operations</b><span>Finsang</span></div></div></div>
+    <div class="fcw" style="--d:-34;right:0;top:27%"><div class="fc fc-t">${FS.orgMark('grainzap')}<div><small>Track</small><b>IT &amp; Software Solutions</b><span>GrainZap</span></div></div></div>
+    <div class="fcw" style="--d:22;left:0;bottom:29%"><div class="fc fc-t">${FS.orgMark('growth')}<div><small>Track</small><b>E commerce Operations</b><span>Growtech</span></div></div></div>
+    <div class="fcw" style="--d:-18;right:0;bottom:1%"><div class="fc fc-t">${FS.orgMark('skyworlds')}<div><small>Track</small><b>Financial Services</b><span>SkyWorlds India Digital Solutions</span></div></div></div></div></div>
   <div class="wrap hx2-b rv"><div class="feat"><span>✓ Verifiable certificate</span><span>✓ Live projects</span><span>✓ Mentor support</span><span>✓ Placement assistance*</span></div>
    <div class="stats2">${st(5,'Career tracks','+')}<div class="hs"><b>${mr}</b><span>Months of learning</span></div>${st(fl(lessons,10),'Video lessons','+')}${st(fl(qn,5),'Practice questions','+')}${st(Object.keys(FS.ORGS).length,'Industry partners')}</div></div></section>
 
