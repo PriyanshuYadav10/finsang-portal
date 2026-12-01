@@ -1311,3 +1311,4 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 .hs b{color:var(--gold-bright)}.hs span{color:#b9b6a8}
 .hx2-b{padding-bottom:0}
 @media(max-width:960px){.hx2-r{padding:0}.arch-b{display:none}.hx2-r .leadc{margin:0}.stats2{transform:none;margin-bottom:24px}}
+.hx2-r{padding:0}.hx2-r .leadc{margin:0}

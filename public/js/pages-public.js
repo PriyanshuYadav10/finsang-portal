@@ -214,7 +214,7 @@ FS.route('/',()=>{
    <p class="lead">${E(FS.fx(H.lead))}</p>
    <div class="hx-ctas"><a href="#" onclick="A.enroll();return false" class="btn btn-p">Enroll Now <span class="ar">→</span></a><a href="#/programs" class="btn btn-o">Explore programs</a></div>
    <div class="trust"><div class="tr-av">${["finsang","grainzap","growth","skyworlds"].map(k=>FS.orgMark(k)).join("")}</div><span><b>${Object.keys(FS.ORGS).length} industry partners</b> · certification &amp; placement support</span></div></div>
-   <div class="hx2-r"><div class="arch-b" aria-hidden="true"><img src="img/logo.png" alt=""></div><div class="leadc"><span class="lc-k">Free counselling</span><h3>Get professional guidance!</h3><p class="lc-s">Tell us a little about you and our team will call you back.</p>${FS.leadForm('leadh')}</div></div></div>
+   <div class="hx2-r"><div class="leadc"><span class="lc-k">Free counselling</span><h3>Get professional guidance!</h3><p class="lc-s">Tell us a little about you and our team will call you back.</p>${FS.leadForm('leadh')}</div></div></div>
   <div class="wrap trk"><div class="trk-h"><b>Choose your track</b><a href="#/programs">All programs →</a></div><div class="trk-g">
    <a href="#/programs" class="fc fc-t">${FS.orgMark('finsang')}<div><small>Track</small><b>Banking &amp; Loan Operations</b><span>Finsang</span></div><i class="go">→</i></a>
    <a href="#/programs" class="fc fc-t">${FS.orgMark('grainzap')}<div><small>Track</small><b>IT &amp; Software Solutions</b><span>GrainZap</span></div><i class="go">→</i></a>
