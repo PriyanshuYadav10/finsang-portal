@@ -248,7 +248,7 @@ function cleanSiteContent(c) {
   const lst = (v, n, m) => arr(v).slice(0, n).map((x) => t(x, m)).filter(Boolean);
   const pairs = (v, n, a, b) => arr(v).slice(0, n).map((x) => [t(arr(x)[0], a), t(arr(x)[1], b)]).filter((x) => x[0]);
   const o = {};
-  if (c.welcome && typeof c.welcome === 'object') o.welcome = { enabled: c.welcome.enabled !== false };
+  if (c.welcome && typeof c.welcome === 'object') o.welcome = { enabled: c.welcome.enabled !== false, fileId: /^[a-f0-9]{24}$/.test(c.welcome.fileId || '') ? c.welcome.fileId : '', fileName: t(c.welcome.fileName, 120) };
   if (c.announcement) o.announcement = { enabled: c.announcement.enabled !== false, text: t(c.announcement.text, 200), cta: t(c.announcement.cta, 40) };
   if (c.hero) o.hero = { eyebrow: t(c.hero.eyebrow, 120), title: t(c.hero.title, 120), highlight: t(c.hero.highlight, 80), lead: t(c.hero.lead, 600) };
   if (c.home) o.home = { progTitle: t(c.home.progTitle, 140), progSub: t(c.home.progSub, 240), whyTitle: t(c.home.whyTitle, 140), ctaTitle: t(c.home.ctaTitle, 140), ctaText: t(c.home.ctaText, 240) };

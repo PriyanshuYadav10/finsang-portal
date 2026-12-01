@@ -169,6 +169,16 @@ const start = async () => {
     ok((await call('admin', 'GET', '/api/bootstrap')).d.state.checkins.length === 1, 'admin sees the check-ins');
     ok((await ci('admin', 'in', 26.9124, 75.7873)).s === 403 && (await ci('tia', 'in', 26.9124, 75.7873)).s === 403, 'admins, HR and teachers cannot check in (students only)');
 
+    // ---- welcome sound
+    const upAud = async (who, name) => { const r = await fetch(base + '/api/upload?kind=audio&name=' + encodeURIComponent(name), { method: 'POST', headers: { cookie: jar[who] || '', 'content-type': 'application/octet-stream' }, body: Buffer.alloc(5000, 3) }); return { s: r.status, d: await r.json().catch(() => ({})) }; };
+    ok((await upAud('smoke', 'w.mp3')).s === 403 && (await upAud('anon', 'w.mp3')).s === 403, 'students and visitors cannot upload the welcome sound');
+    ok((await upAud('admin', 'w.exe')).s === 400, 'only audio extensions accepted');
+    const au = await upAud('admin', 'welcome.mp3');
+    ok(au.s === 200 && /^[a-f0-9]{24}$/.test(au.d.id), 'admin uploads an mp3');
+    const ar = await fetch(base + '/api/audio/' + au.d.id, { headers: { range: 'bytes=0-99' } });
+    ok(ar.status === 206 && /audio\/mpeg/.test(ar.headers.get('content-type')), 'visitors can stream the welcome sound without logging in');
+    ok((await fetch(base + '/api/audio/' + 'a'.repeat(24))).status === 404, 'the public sound route returns 404 for unknown ids');
+
     // ---- video file upload
     const upVid = async (who, name, body) => { const r = await fetch(base + '/api/upload?kind=video&name=' + encodeURIComponent(name), { method: 'POST', headers: { cookie: jar[who] || '', 'content-type': 'application/octet-stream' }, body }); return { s: r.status, d: await r.json().catch(() => ({})) }; };
     const vbuf = Buffer.alloc(300000, 7);

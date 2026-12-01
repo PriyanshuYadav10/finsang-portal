@@ -285,9 +285,9 @@ const studentRec = (email) => store.all('students').find((s) => s.email === emai
 /* ---------------- files ---------------- */
 const EXT = { material: ['pdf', 'ppt', 'pptx', 'doc', 'docx', 'zip', 'xls', 'xlsx', 'txt', 'png', 'jpg', 'jpeg', 'mp4'],
   submission: ['pdf', 'doc', 'docx', 'zip', 'txt', 'png', 'jpg', 'jpeg', 'ppt', 'pptx', 'xls', 'xlsx'], resume: ['pdf', 'doc', 'docx'],
-  document: ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'], video: ['mp4', 'webm', 'mov', 'm4v'] };
+  document: ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'], video: ['mp4', 'webm', 'mov', 'm4v'], audio: ['mp3', 'm4a', 'wav', 'ogg'] };
 const MAX_VIDEO = Math.max(1, +process.env.MAX_VIDEO_MB || 500) * 1048576;
-const MIME = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', m4v: 'video/x-m4v', txt: 'text/plain; charset=utf-8' };
+const MIME = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', m4v: 'video/x-m4v', txt: 'text/plain; charset=utf-8', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg' };
 /* Videos are streamed straight to disk (never held in memory), with a size cap (MAX_VIDEO_MB, default 500). */
 function streamVideo(req, res) {
   const name = path.basename(str(req.query.name, 200)).replace(/[^\w.\- ()]/g, '_');
@@ -319,11 +319,12 @@ app.post('/api/upload', (req, res, next) => {
   const kind = String(req.query.kind || '');
   const anon = !req.user;
   if (!EXT[kind]) return res.status(400).json({ error: 'Bad upload kind.' });
+  if (kind === 'audio' && !(req.user && ['admin', 'hr'].includes(req.user.role) && (req.user.role === 'admin' || acl.can(req.user, 'website')))) return res.status(403).json({ error: 'Not allowed.' });
   if (anon && kind !== 'resume') return res.status(401).json({ error: 'Please log in.' });
   if (!anon && ((kind === 'material' && req.user.role === 'student') || (kind === 'submission' && req.user.role !== 'student') || (kind === 'document' && req.user.role !== 'student') || (kind === 'video' && !(['admin', 'trainer'].includes(req.user.role) || (req.user.role === 'hr' && acl.can(req.user, 'programs')))))) return res.status(403).json({ error: 'Not allowed.' });
   if (kind === 'video') return streamVideo(req, res);
   (anon ? A.limit('upl', 10, 3600000) : (_q, _s, n) => n())(req, res, () =>
-    express.raw({ type: () => true, limit: kind === 'resume' ? '5mb' : kind === 'document' ? '10mb' : '25mb' })(req, res, next));
+    express.raw({ type: () => true, limit: kind === 'resume' ? '5mb' : kind === 'document' || kind === 'audio' ? '10mb' : '25mb' })(req, res, next));
 }, wrap((req, res) => {
   const name = path.basename(str(req.query.name, 200)).replace(/[^\w.\- ()]/g, '_');
   const ext = (name.split('.').pop() || '').toLowerCase();
@@ -333,6 +334,14 @@ app.post('/api/upload', (req, res, next) => {
   fs.writeFileSync(path.join(UPLOAD_DIR, id), req.body);
   q('INSERT INTO files(id,name,size,kind,owner) VALUES(?,?,?,?,?)').run(id, name, req.body.length, req.query.kind, req.user ? req.user.email : '');
   res.json({ id, name, size: req.body.length });
+}));
+/* the welcome sound is public (visitors hear it before logging in) */
+app.get('/api/audio/:id', wrap((req, res) => {
+  const f = q('SELECT * FROM files WHERE id=? AND kind=?').get(String(req.params.id), 'audio');
+  if (!f || !/^[a-f0-9]{24}$/.test(f.id)) return res.status(404).json({ error: 'Not found.' });
+  res.setHeader('Content-Type', MIME[f.name.split('.').pop().toLowerCase()] || 'audio/mpeg');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(path.join(UPLOAD_DIR, f.id));
 }));
 app.get('/api/files/:id', A.requireUser, wrap((req, res) => {
   const f = q('SELECT * FROM files WHERE id=?').get(String(req.params.id));

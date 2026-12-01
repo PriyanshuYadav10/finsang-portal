@@ -11,7 +11,7 @@ FS.programCard=p=>`<div class="card pc"><div class="top"><div class="pi" style="
 /* ---------- editable website content: built-in defaults + admin overrides (Admin -> Website Content) ---------- */
 FS.ORGS0=FS.ORGS0||JSON.parse(JSON.stringify(FS.ORGS));
 FS.CD=()=>({
- welcome:{enabled:true},
+ welcome:{enabled:true,fileId:'',fileName:''},
  announcement:{enabled:true,text:'🎓 Admissions open for the next batch. Limited seats per program.',cta:'Apply now →'},
  hero:{eyebrow:'Finsang 360° Career Program',title:'Start Your Career in Finance, Banking & Tech-Commerce',highlight:'with Finsang 360°',lead:'One program, 5+ career tracks, {months} months. Structured learning, live projects, mentorship, certification, placement assistance and startup support, by Finsang India with GrainZap IT Solutions and Growtech Ecommerce Service.'},
  home:{progTitle:'Learn with a [[curriculum built around real roles]]',progSub:'Learn all 5+ tracks in 3 months. Pick your focus track and see exactly what you will learn, build and be assessed on.',whyTitle:'Everything you need to [[get career‑ready]]',ctaTitle:'Ready to launch your career?',ctaText:'One payment of {fee}. All {count} career tracks, plus startup support. Start learning today.'},
@@ -70,7 +70,7 @@ FS.welcome=()=>{
  const el=document.createElement('div');el.id='wv';el.className='wv';
  el.innerHTML='<button class="wv-b" id="wvp" aria-label="Play or pause the welcome message"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" class="wv-pl"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" class="wv-pa"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><div class="wv-t"><small>FINSANG</small><b>Welcome to Finsang 360°</b><div class="wv-bar"><i id="wvb"></i></div></div><button class="wv-x" id="wvx" aria-label="Close">×</button>';
  document.body.appendChild(el);
- const a=new Audio('audio/welcome.m4a');a.preload='auto';
+ const a=new Audio(W.fileId?'/api/audio/'+W.fileId:'audio/welcome.m4a');a.preload='auto';
  const sync=()=>el.classList.toggle('on',!a.paused);
  a.addEventListener('play',sync);a.addEventListener('pause',sync);
  a.addEventListener('timeupdate',()=>{const b=document.getElementById('wvb');if(b&&a.duration)b.style.width=(a.currentTime/a.duration*100)+'%'});
