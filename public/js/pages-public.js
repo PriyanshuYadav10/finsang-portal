@@ -205,7 +205,7 @@ FS.route('/',()=>{
  const meth=[['📖','Learn','Recorded videos, live classes, notes and reference guides.'],['✍️','Practice','Quizzes, topic tests and guided exercises every week.'],['🔨','Build','Assignments and a team live project with mentor reviews.'],['📊','Assess','Weekly assessments, mock tests and a final evaluation.'],['🚀','Launch','Portfolio, mock interviews and placement assistance.']];
  const C=FS.C(),H=C.hero,P=C.pricing,N=C.announcement;
  let ann='';try{ann=(!N.enabled||!N.text||sessionStorage.getItem('fs_ann'))?'':`<div class="annc" id="annc"><span>${E(FS.fx(N.text))}</span>${N.cta?`<a href="#" onclick="A.enroll();return false">${E(N.cta)}</a>`:''}<button onclick="A.annClose()" aria-label="Close">×</button></div>`}catch(e){}
- const st=(n,l,suf)=>`<div class="hs"><b data-count="${n}" data-suf="${suf||''}">0${suf||''}</b><span>${l}</span></div>`;
+ const st=(n,l,suf,ic)=>`<div class="hs"><i>${ic||''}</i><b data-count="${n}" data-suf="${suf||''}">0${suf||''}</b><span>${l}</span></div>`;
  const fl=(n,step)=>Math.floor(n/step)*step;
  const chip=s=>`<span>${E(s)}</span>`;
  FS.mountPublic(`
@@ -222,7 +222,7 @@ FS.route('/',()=>{
     <div class="o6-c o6-c1"><b>${mr}</b><span>months</span></div><div class="o6-c o6-c2"><b>5+</b><span>career tracks</span></div>
    </div></div></div>
   <div class="wrap hx2-b rv"><div class="feat"><span>✓ Verifiable certificate</span><span>✓ Live projects</span><span>✓ Mentor support</span><span>✓ Placement assistance*</span></div>
-   <div class="stats2">${st(5,'Career tracks','+')}<div class="hs"><b>${mr}</b><span>Months of learning</span></div>${st(fl(lessons,10),'Video lessons','+')}${st(fl(qn,5),'Practice questions','+')}${st(Object.keys(FS.ORGS).length,'Industry partners')}</div></div></section>
+   <div class="stats2">${st(5,'Career tracks','+','🎓')}<div class="hs"><i>⏱️</i><b>${mr}</b><span>Months of learning</span></div>${st(fl(lessons,10),'Video lessons','+','▶️')}${st(fl(qn,5),'Practice questions','+','📝')}${st(Object.keys(FS.ORGS).length,'Industry partners','','🤝')}</div></div></section>
 
  ${FS.finderBand()}
  <section class="sec dk2"><div class="wave-t">${FS.wave('#f5f4ef',1)}</div><div class="wrap rv"><div class="sec-head"><span class="pill dk">Skills you will build</span><h2>Hands-on skills across <mark>5+ career tracks</mark></h2><p>From coding and design to marketing, sales and e commerce.</p></div></div>
