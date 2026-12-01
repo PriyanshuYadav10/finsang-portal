@@ -219,7 +219,7 @@ FS.route('/',()=>{
    <div class="hx2-r"><div class="o6"><div class="o6-glow"></div><div class="o6-r o6-r1"></div><div class="o6-r o6-r2"></div><div class="o6-r o6-r3"></div>
     <div class="o6-m"><img src="img/logo.png" alt=""></div>
     <a href="#/programs" class="o6n" style="left:22%;top:11%">${FS.orgMark('finsang')}<span><b>Banking &amp; Loan</b><small>Finsang</small></span></a><a href="#/programs" class="o6n" style="left:80%;top:30%">${FS.orgMark('grainzap')}<span><b>IT &amp; Software</b><small>GrainZap</small></span></a><a href="#/programs" class="o6n" style="left:18%;top:68%">${FS.orgMark('growth')}<span><b>E commerce</b><small>Growtech</small></span></a><a href="#/programs" class="o6n" style="left:74%;top:88%">${FS.orgMark('skyworlds')}<span><b>Financial Services</b><small>SkyWorlds</small></span></a>
-    <div class="o6-c o6-c1"><b>${mr}</b><span>months</span></div><div class="o6-c o6-c2"><b>5+</b><span>career tracks</span></div>
+    <div class="o6-c o6-c1"><b>${(mo.length?Math.min(...mo)*30:90)}</b><span>days</span></div><div class="o6-c o6-c2"><b>5+</b><span>career tracks</span></div>
    </div></div></div>
   <div class="wrap hx2-b rv"><div class="feat"><span>✓ Verifiable certificate</span><span>✓ Live projects</span><span>✓ Mentor support</span><span>✓ Placement assistance*</span></div>
    <div class="stats2">${st(5,'Career tracks','+','🎓')}<div class="hs"><i>⏱️</i><b>${mr}</b><span>Months of learning</span></div>${st(fl(lessons,10),'Video lessons','+','▶️')}${st(fl(qn,5),'Practice questions','+','📝')}${st(Object.keys(FS.ORGS).length,'Industry partners','','🤝')}</div></div></section>
