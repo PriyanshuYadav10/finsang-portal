@@ -1312,3 +1312,18 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 .hx2-b{padding-bottom:0}
 @media(max-width:960px){.hx2-r{padding:0}.arch-b{display:none}.hx2-r .leadc{margin:0}.stats2{transform:none;margin-bottom:24px}}
 .hx2-r{padding:0}.hx2-r .leadc{margin:0}
+
+/* hero v4: the arch + floating track cards, refined */
+.hx2-in{grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+.hx2-r{height:540px;padding:0;margin:0;display:block}
+.hx2-l .leadc{border-radius:16px;border-top:0;position:relative;padding:24px 22px 18px}
+.hx2-l .leadc::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;border-radius:16px 16px 0 0;background:linear-gradient(90deg,#e9cf8c,#c9a04a)}
+.hx2-r .arch{width:300px;height:430px;margin-left:-150px;border-radius:150px 150px 0 0;box-shadow:0 40px 80px rgba(154,122,46,.4),0 0 0 10px rgba(255,255,255,.5),0 0 0 11px rgba(154,122,46,.25)}
+.hx2-r .arch img{width:62%}
+.hx2-r .fc{width:200px;border-radius:12px;border:1px solid var(--line);border-left:3px solid var(--gold);padding:11px 13px;display:flex;gap:11px;align-items:center;box-shadow:0 18px 40px rgba(17,17,15,.18)}
+.hx2-r .fc span{max-width:130px}
+.hx2-r .fc b{font-size:.84rem}
+@media(max-width:960px){.hx2-r{display:none!important}.hx2-in{grid-template-columns:minmax(0,1fr)}}
+.hx2-r .arch{box-shadow:0 40px 80px rgba(154,122,46,.4)}
+.hx2-r .arch img{width:54%}
+.hx2-r .fc{width:188px}
