@@ -1447,3 +1447,21 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 .stats2 .hs span{color:var(--mut);font-size:.72rem;font-weight:600}
 @media(max-width:960px){.stats2{grid-template-columns:repeat(3,1fr)}.stats2 .hs:nth-child(3){border-right:1px solid var(--line)}}
 @media(max-width:600px){.stats2{grid-template-columns:1fr 1fr}.stats2 .hs:last-child{grid-column:1/-1}}
+
+/* check buttons v3: pill buttons with an icon chip */
+.ckx-btn{width:auto;height:auto;min-width:176px;border-radius:14px;flex-direction:row;justify-content:flex-start;gap:12px;padding:8px 20px 8px 8px;text-align:left;animation:none!important;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.ckx-btn i{flex:0 0 40px;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:1.15rem;background:rgba(255,255,255,.35)}
+.ckx-btn b{font-size:.95rem;line-height:1.15}
+.ckx-btn small{display:block;font-size:.66rem;opacity:.75;font-weight:600;margin-top:1px}
+.ckx-btn>b,.ckx-btn>small{display:block}
+.ckx-btn.in{background:linear-gradient(135deg,#f0d995,#c9a04a);color:#11110f}
+.ckx-btn.out{background:linear-gradient(135deg,#ffb4a8,#e0674f);color:#2a0d08}
+.ckx-btn.fin{background:linear-gradient(135deg,#8fe0b0,#2f9e63);color:#06260f}
+.ckx-btn.off{background:#3a3729;color:#cfcabb;box-shadow:none}
+.ckx-btn:hover:not(:disabled):not(.fin):not(.off){transform:translateY(-2px);box-shadow:0 14px 28px rgba(0,0,0,.38)}
+.ckx-btn:active:not(:disabled){transform:translateY(0)}
+.ckx-btn.fin:hover,.ckx-btn.off:hover{transform:none}
+@media(max-width:760px){.ckx-btn{min-width:0}}
+.ckx-btn{display:grid;grid-template-columns:40px auto;grid-template-rows:auto auto;column-gap:12px;row-gap:0;align-content:center;min-width:170px}
+.ckx-btn i{grid-row:1/3;align-self:center}
+.ckx-btn b{align-self:end}.ckx-btn small{align-self:start;white-space:nowrap}
