@@ -214,14 +214,11 @@ FS.route('/',()=>{
    <p class="lead">${E(FS.fx(H.lead))}</p>
    <div class="hx-ctas"><a href="#" onclick="A.enroll();return false" class="btn btn-p">Enroll Now <span class="ar">→</span></a><a href="#/programs" class="btn btn-o">Explore programs</a></div>
    <div class="leadc"><h3>Get professional guidance!</h3>${FS.leadForm('leadh')}</div></div>
-   <div class="hx2-r"><aside class="pnl"><div class="pnl-h"><img src="img/logo.png" alt=""><div><small>Finsang 360°</small><b>Choose your career track</b></div></div>
-    <div class="pnl-l">
-     <a href="#/programs" class="pr">${FS.orgMark('finsang')}<div><b>Banking &amp; Loan Operations</b><span>Finsang</span></div><i>→</i></a>
-     <a href="#/programs" class="pr">${FS.orgMark('grainzap')}<div><b>IT &amp; Software Solutions</b><span>GrainZap</span></div><i>→</i></a>
-     <a href="#/programs" class="pr">${FS.orgMark('growth')}<div><b>E commerce Operations</b><span>Growtech</span></div><i>→</i></a>
-     <a href="#/programs" class="pr">${FS.orgMark('skyworlds')}<div><b>Financial Services</b><span>SkyWorlds India Digital Solutions</span></div><i>→</i></a></div>
-    <div class="pnl-f"><div><b>5+</b><span>Career tracks</span></div><div><b>${mr}</b><span>Months</span></div><div><b>✓</b><span>Certificate</span></div></div>
-    <a href="#/programs" class="pnl-c">Explore all programs <span>→</span></a></aside></div></div>
+   <div class="hx2-r"><div class="o6"><div class="o6-glow"></div><div class="o6-r o6-r1"></div><div class="o6-r o6-r2"></div><div class="o6-r o6-r3"></div>
+    <div class="o6-m"><img src="img/logo.png" alt=""></div>
+    <a href="#/programs" class="o6n" style="left:22%;top:11%">${FS.orgMark('finsang')}<span><b>Banking &amp; Loan</b><small>Finsang</small></span></a><a href="#/programs" class="o6n" style="left:80%;top:30%">${FS.orgMark('grainzap')}<span><b>IT &amp; Software</b><small>GrainZap</small></span></a><a href="#/programs" class="o6n" style="left:18%;top:68%">${FS.orgMark('growth')}<span><b>E commerce</b><small>Growtech</small></span></a><a href="#/programs" class="o6n" style="left:74%;top:88%">${FS.orgMark('skyworlds')}<span><b>Financial Services</b><small>SkyWorlds</small></span></a>
+    <div class="o6-c o6-c1"><b>${mr}</b><span>months</span></div><div class="o6-c o6-c2"><b>5+</b><span>career tracks</span></div>
+   </div></div></div>
   <div class="wrap hx2-b rv"><div class="feat"><span>✓ Verifiable certificate</span><span>✓ Live projects</span><span>✓ Mentor support</span><span>✓ Placement assistance*</span></div>
    <div class="stats2">${st(5,'Career tracks','+')}<div class="hs"><b>${mr}</b><span>Months of learning</span></div>${st(fl(lessons,10),'Video lessons','+')}${st(fl(qn,5),'Practice questions','+')}${st(Object.keys(FS.ORGS).length,'Industry partners')}</div></div></section>
 
