@@ -18,8 +18,27 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final email = TextEditingController();
   final pass = TextEditingController();
-  bool busy = false, show = false, staff = false;
+  bool busy = false, show = false, staff = false, remember = true;
   String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    AppStore.rememberedLogin().then((r) {
+      if (!mounted) return;
+      setState(() {
+        remember = r.remember;
+        if (r.email.isNotEmpty && email.text.isEmpty) email.text = r.email;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    email.dispose();
+    pass.dispose();
+    super.dispose();
+  }
 
   Future<void> _go() async {
     if (email.text.trim().isEmpty || pass.text.isEmpty) {
@@ -31,7 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
       error = null;
     });
     final st = context.read<AppStore>();
-    final err = await st.login(email.text, pass.text);
+    final err = await st.login(email.text, pass.text, remember: remember);
     if (!mounted) return;
     if (err == null) {
       Navigator.of(context).popUntil((r) => r.isFirst);
@@ -99,7 +118,22 @@ class _LoginScreenState extends State<LoginScreen> {
               suffixIcon: IconButton(icon: Icon(show ? Icons.visibility_off_rounded : Icons.visibility_rounded), onPressed: () => setState(() => show = !show)),
             ),
           ),
-          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => pushPage(context, const ForgotScreen()), child: const Text('Forgot password?'))),
+          Row(children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => setState(() => remember = !remember),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox(height: 24, width: 24, child: Checkbox(value: remember, activeColor: C.goldDark, onChanged: (v) => setState(() => remember = v ?? true))),
+                  const SizedBox(width: 8),
+                  const Text('Remember me', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                ]),
+              ),
+            ),
+            const Spacer(),
+            TextButton(onPressed: () => pushPage(context, const ForgotScreen()), child: const Text('Forgot password?')),
+          ]),
           if (error != null) ...[
             Container(
               padding: const EdgeInsets.all(14),

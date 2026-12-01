@@ -84,8 +84,13 @@ class AppStore extends ChangeNotifier {
   List<String> get perms => (me?['perms'] as List? ?? const []).map((e) => s(e)).toList();
   bool can(String k) => role == 'admin' || perms.contains('*') || perms.contains(k);
 
+  /// "Remember me": when it was switched off at the last login, the session is not kept after the app is closed.
   Future<void> init() async {
     await api.load();
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (!(p.getBool('remember') ?? true) && api.hasSession) await api.clearSession();
+    } catch (_) {}
     try {
       defaults = Map<String, dynamic>.from(jsonDecode(await rootBundle.loadString('assets/defaults.json')) as Map);
     } catch (_) {}
@@ -110,9 +115,28 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<String?> login(String email, String password) async {
+  /// The email and choice saved by "Remember me" on the login screen.
+  static Future<({String email, bool remember})> rememberedLogin() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      return (email: p.getString('rememberedEmail') ?? '', remember: p.getBool('remember') ?? true);
+    } catch (_) {
+      return (email: '', remember: true);
+    }
+  }
+
+  Future<String?> login(String email, String password, {bool remember = true}) async {
     try {
       await api.post('/api/login', {'email': email.trim(), 'password': password});
+      try {
+        final p = await SharedPreferences.getInstance();
+        await p.setBool('remember', remember);
+        if (remember) {
+          await p.setString('rememberedEmail', email.trim());
+        } else {
+          await p.remove('rememberedEmail');
+        }
+      } catch (_) {}
       await bootstrap();
       return null;
     } on ApiException catch (e) {
