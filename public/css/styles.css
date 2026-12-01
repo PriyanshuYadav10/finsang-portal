@@ -1465,3 +1465,23 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 .ckx-btn{display:grid;grid-template-columns:40px auto;grid-template-rows:auto auto;column-gap:12px;row-gap:0;align-content:center;min-width:170px}
 .ckx-btn i{grid-row:1/3;align-self:center}
 .ckx-btn b{align-self:end}.ckx-btn small{align-self:start;white-space:nowrap}
+
+/* check buttons v4: slim pills */
+.ckx-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;min-width:0;height:40px;padding:0 18px 0 14px;border-radius:40px;box-shadow:none;border:1.5px solid transparent;font-size:.88rem;white-space:nowrap}
+.ckx-btn i{flex:none;width:auto;height:auto;background:none;font-size:1rem;line-height:1;border-radius:0}
+.ckx-btn b{font-size:.88rem;letter-spacing:.03em}
+.ckx-btn small{display:none}
+.ckx-btn.in{background:#e6ca83;color:#11110f;border-color:#e6ca83}
+.ckx-btn.in::after{content:'→';font-weight:800;margin-left:2px;transition:transform .2s}
+.ckx-btn.in:hover::after{transform:translateX(3px)}
+.ckx-btn.out{background:transparent;color:#ff9b8c;border-color:#ff9b8c}
+.ckx-btn.out i{position:relative;width:9px;height:9px;border-radius:50%;background:#ff7a66;font-size:0;animation:ckd 1.4s infinite}
+@keyframes ckd{0%{box-shadow:0 0 0 0 rgba(255,122,102,.6)}100%{box-shadow:0 0 0 9px rgba(255,122,102,0)}}
+.ckx-btn.out:hover{background:#ff7a66;color:#2a0d08}.ckx-btn.out:hover i{background:#2a0d08;animation:none}
+.ckx-btn.fin{background:rgba(88,200,140,.14);color:#7ee0a8;border-color:rgba(88,200,140,.5)}
+.ckx-btn.fin small{display:inline;font-size:.78rem;opacity:.85;margin:0}
+.ckx-btn.off{background:transparent;color:#a9a695;border-color:#4a4636}
+.ckx-btn:hover:not(:disabled):not(.fin):not(.off){transform:none;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.ckx-btn i{grid-row:auto;align-self:center}.ckx-btn b,.ckx-btn small{align-self:center;margin:0}
+.ckx-btn.in,.ckx-btn.out,.ckx-btn.fin,.ckx-btn.off{box-shadow:none}
+.ckx-btn.fin small{opacity:.8;margin-left:2px}
