@@ -68,7 +68,7 @@ FS.welcome=()=>{
  const SS=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},SET=k=>{try{sessionStorage.setItem(k,'1')}catch(e){}};
  if(SS('fs_wv'))return;
  const el=document.createElement('div');el.id='wv';el.className='wv';
- el.innerHTML='<button class="wv-b" id="wvp" aria-label="Play or pause the welcome message"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" class="wv-pl"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" class="wv-pa"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><div class="wv-t"><small>FINSANG</small><b>Welcome to Finsang 360°</b><div class="wv-bar"><i id="wvb"></i></div></div><button class="wv-x" id="wvx" aria-label="Close">×</button>';
+ el.innerHTML='<button class="wv-b" id="wvp" aria-label="Play or pause the welcome message"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" class="wv-pl"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" class="wv-pa"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><div class="wv-t"><small>FINSANG</small><b>Welcome to Finsang 360°</b><span class="wv-h">Tap anywhere to hear it</span><div class="wv-bar"><i id="wvb"></i></div></div><button class="wv-x" id="wvx" aria-label="Close">×</button>';
  document.body.appendChild(el);
  const a=new Audio(W.fileId?'/api/audio/'+W.fileId:'audio/welcome.m4a');a.preload='auto';
  const sync=()=>el.classList.toggle('on',!a.paused);
@@ -78,11 +78,12 @@ FS.welcome=()=>{
  const gone=()=>{a.pause();SET('fs_wv');el.classList.add('out');setTimeout(()=>el.remove(),400)};
  document.getElementById('wvx').onclick=gone;
  document.getElementById('wvp').onclick=()=>{unlock();a.paused?a.play().catch(()=>{}):a.pause()};
- const evs=['pointerdown','keydown','touchstart','wheel','scroll'];
- function unlock(){evs.forEach(e=>window.removeEventListener(e,start,true))}
- function start(e){if(e.target&&e.target.closest&&e.target.closest('#wv'))return;unlock();if(a.paused&&!a.ended)a.play().catch(()=>{})}
+ /* Only these count as a "user gesture" for browsers (scroll and mouse-move do not). Keep listening until play really works. */
+ const evs=['pointerdown','touchend','click','keydown'];
+ const unlock=()=>{evs.forEach(e=>window.removeEventListener(e,start,true));el.classList.remove('wait')};
+ function start(e){if(e.target&&e.target.closest&&e.target.closest('#wv'))return;if(a.ended)return unlock();const r=a.play();if(r&&r.then)r.then(unlock).catch(()=>{});else unlock()}
  evs.forEach(e=>window.addEventListener(e,start,{capture:true,passive:true}));
- const p=a.play();if(p&&p.then)p.then(unlock).catch(()=>{});
+ const p=a.play();if(p&&p.then)p.then(unlock).catch(()=>{el.classList.add('wait')});
  /* keep it to the public site: hide while someone is in a dashboard */
  const chk=()=>{const inside=/^#\/(admin|student|trainer|hr)/.test(location.hash);if(inside&&!a.paused)a.pause();el.style.display=inside?'none':''};
  window.addEventListener('hashchange',chk);chk();

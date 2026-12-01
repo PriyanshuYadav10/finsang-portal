@@ -1267,3 +1267,5 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 .wv-bar{height:4px;border-radius:4px;background:#3a3729;overflow:hidden}.wv-bar i{display:block;height:100%;width:0;background:#d4b36a}
 .wv-x{flex:0 0 auto;align-self:flex-start;background:none;border:0;color:#bdbbb3;font-size:1.3rem;line-height:1;cursor:pointer;padding:0 2px}
 @media(max-width:600px){.wv{bottom:76px}}
+.wv-h{display:none;font-size:.72rem;color:#d4b36a;margin:-4px 0 6px}
+.wv.wait .wv-h{display:block}.wv.wait .wv-b{animation:wvp 1.6s infinite}
