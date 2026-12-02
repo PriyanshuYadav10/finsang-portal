@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 typedef J = Map<String, dynamic>;
 
 /// The portal your app talks to. Change it in the app's Settings screen if you move the site.
-const String kDefaultBaseUrl = 'https://portal.finsang.in';
+const String kDefaultBaseUrl = 'https://360skills.finsang.in';
 
 class ApiException implements Exception {
   ApiException(this.message, {this.status = 0, this.data});
@@ -32,7 +32,9 @@ class Api {
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
-    baseUrl = p.getString('baseUrl') ?? kDefaultBaseUrl;
+    final saved = p.getString('baseUrl');
+    // an older build defaulted to portal.finsang.in, which does not serve the API
+    baseUrl = (saved == null || saved == 'https://portal.finsang.in') ? kDefaultBaseUrl : saved;
     _cookie = p.getString('cookie');
   }
 

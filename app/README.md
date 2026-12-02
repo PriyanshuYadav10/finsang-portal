@@ -1,6 +1,6 @@
 # Finsang 360° app (Flutter)
 
-One app for everyone, using the same portal API as the website (`https://portal.finsang.in`):
+One app for everyone, using the same portal API as the website (`https://360skills.finsang.in`):
 
 - **Visitors:** home, programs and program details, track finder quiz, apply, track an application, verify a certificate, contact, AI assistant.
 - **Students:** dashboard, course journey (video lessons, sequential modules, study materials), quizzes and mock tests, assignments with file/link submission, profile and documents, certificate, placement and jobs, announcements, GPS check-in / check-out.
@@ -42,7 +42,7 @@ flutter build ios --release        # needs Xcode and an Apple developer account
 
 ## Server address
 
-The app connects to `https://portal.finsang.in`. To point it elsewhere (for example a test site) use **More → Settings → Server address**, or change `kDefaultBaseUrl` in `lib/core/api.dart`.
+The app connects to `https://360skills.finsang.in`. To point it elsewhere (for example a test site) use **More → Settings → Server address**, or change `kDefaultBaseUrl` in `lib/core/api.dart`.
 
 ## Tests
 

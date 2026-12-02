@@ -376,7 +376,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const Gap(6),
         const Text('The portal this app connects to. Only change it if your website address changes.', style: TextStyle(color: C.muted)),
         const Gap(12),
-        TextField(controller: url, keyboardType: TextInputType.url, autocorrect: false, decoration: const InputDecoration(labelText: 'https://portal.finsang.in')),
+        TextField(controller: url, keyboardType: TextInputType.url, autocorrect: false, decoration: const InputDecoration(labelText: 'https://360skills.finsang.in')),
         const Gap(14),
         FilledButton(
           onPressed: () async {
