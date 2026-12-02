@@ -101,11 +101,11 @@ class _CheckinCardState extends State<CheckinCard> {
           const Gap(12),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.icon(
+            child: PulseGlow(active: !busy, child: FilledButton.icon(
               onPressed: busy ? null : () => _go(st, today == null ? 'in' : 'out'),
               icon: busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: C.ink)) : Icon(today == null ? Icons.login : Icons.logout),
               label: Text(today == null ? 'CHECK IN' : 'CHECK OUT'),
-            ),
+            )),
           ),
         ],
       ]),

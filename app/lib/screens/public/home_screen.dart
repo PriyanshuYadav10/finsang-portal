@@ -44,8 +44,14 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Widget _banner({required Widget child, required List<Color> colors}) =>
-      Container(
+  Widget _banner({required Widget child, required List<Color> colors, int idx = 0}) => AnimatedBuilder(
+      animation: pc,
+      builder: (context, content) {
+        final p = (pc.hasClients && pc.position.haveDimensions) ? (pc.page ?? page.toDouble()) : page.toDouble();
+        final d = (p - idx).clamp(-1.0, 1.0);
+        return Opacity(opacity: 1 - 0.4 * d.abs(), child: Transform.scale(scale: 1 - 0.06 * d.abs(), child: Transform.translate(offset: Offset(-d * 26, 0), child: content)));
+      },
+      child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -61,7 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: CustomPaint(painter: OrbitPainter()))),
               Padding(padding: const EdgeInsets.all(20), child: child)
             ])),
-      );
+      ));
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +111,8 @@ class _HomeScreenState extends State<HomeScreen> {
             onPageChanged: (i) => setState(() => page = i),
             children: [
               _banner(
-                  colors: const [Color(0xFF26231A), Color(0xFF0C0C0A)],
+          idx: 0,
+          colors: const [Color(0xFF26231A), Color(0xFF0C0C0A)],
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -137,15 +144,20 @@ class _HomeScreenState extends State<HomeScreen> {
                                         decoration:
                                             TextDecoration.lineThrough)),
                               if (st.mrp > st.fee) const SizedBox(width: 8),
-                              Text(st.rupees(st.fee),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleLarge
-                                      ?.copyWith(
-                                          color: C.goldBright, fontSize: 24)),
+                              CountUp(
+                                  value: st.fee,
+                                  builder: (v) => Text(st.rupees(v),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.copyWith(
+                                              color: C.goldBright,
+                                              fontSize: 24))),
                               const SizedBox(width: 8),
                               if (off > 0)
-                                Container(
+                                PopIn(
+                                    delay: const Duration(milliseconds: 700),
+                                    child: Container(
                                     margin: const EdgeInsets.only(bottom: 3),
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 7, vertical: 3),
@@ -156,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         style: const TextStyle(
                                             color: Colors.white,
                                             fontWeight: FontWeight.w800,
-                                            fontSize: 11))),
+                                            fontSize: 11)))),
                               const Spacer(),
                               FilledButton(
                                   onPressed: () => onTab(3),
@@ -167,7 +179,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             ]),
                       ])),
               _banner(
-                  colors: const [Color(0xFF2B2A33), Color(0xFF111118)],
+          idx: 1,
+          colors: const [Color(0xFF2B2A33), Color(0xFF111118)],
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -192,7 +205,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             label: const Text('FIND MY TRACK')),
                       ])),
               _banner(
-                  colors: const [Color(0xFF3A2F12), Color(0xFF14110A)],
+          idx: 2,
+          colors: const [Color(0xFF3A2F12), Color(0xFF14110A)],
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -287,9 +301,10 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          itemCount: st.programs.length,
+          itemCount: st.programs.isEmpty ? 3 : st.programs.length,
           separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (c, i) {
+            if (st.programs.isEmpty) return const SkeletonCard();
             final p = st.programs[i];
             return FadeIn(
                 index: i,

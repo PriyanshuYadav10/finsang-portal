@@ -920,3 +920,173 @@ class TabPage extends StatelessWidget {
             child: child),
       );
 }
+
+/// Pops in with a springy scale (badges, success ticks).
+class PopIn extends StatelessWidget {
+  const PopIn({super.key, required this.child, this.delay = Duration.zero, this.alignment = Alignment.center});
+  final Widget child;
+  final Duration delay;
+  final Alignment alignment;
+  @override
+  Widget build(BuildContext context) => _Delayed(
+        delay: delay,
+        builder: () => TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 750),
+          curve: Curves.elasticOut,
+          builder: (c, v, ch) => Transform.scale(scale: v.clamp(0.0, 1.4), alignment: alignment, child: ch),
+          child: child,
+        ),
+      );
+}
+
+/// Shows [builder] only after [delay] (used to stagger PopIn).
+class _Delayed extends StatefulWidget {
+  const _Delayed({required this.delay, required this.builder});
+  final Duration delay;
+  final Widget Function() builder;
+  @override
+  State<_Delayed> createState() => _DelayedState();
+}
+
+class _DelayedState extends State<_Delayed> {
+  late bool ready = widget.delay == Duration.zero;
+  @override
+  void initState() {
+    super.initState();
+    if (!ready) {
+      Future.delayed(widget.delay, () {
+        if (mounted) setState(() => ready = true);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ready ? widget.builder() : const Opacity(opacity: 0, child: SizedBox(width: 1, height: 1));
+}
+
+/// Gently floats up and down forever (logos, icons).
+class FloatY extends StatefulWidget {
+  const FloatY({super.key, required this.child, this.distance = 5});
+  final Widget child;
+  final double distance;
+  @override
+  State<FloatY> createState() => _FloatYState();
+}
+
+class _FloatYState extends State<FloatY> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat(reverse: true);
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: c,
+        builder: (_, ch) => Transform.translate(offset: Offset(0, (Curves.easeInOut.transform(c.value) - 0.5) * 2 * widget.distance), child: ch),
+        child: widget.child,
+      );
+}
+
+/// A soft gold ring that keeps pulsing out of the child (calls to action).
+class PulseGlow extends StatefulWidget {
+  const PulseGlow({super.key, required this.child, this.active = true, this.radius = 10});
+  final Widget child;
+  final bool active;
+  final double radius;
+  @override
+  State<PulseGlow> createState() => _PulseGlowState();
+}
+
+class _PulseGlowState extends State<PulseGlow> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700))..repeat();
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: c,
+        builder: (_, ch) => DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.radius),
+            boxShadow: widget.active ? [BoxShadow(color: C.gold.withValues(alpha: 0.55 * (1 - c.value)), spreadRadius: 12 * c.value, blurRadius: 4)] : null,
+          ),
+          child: ch,
+        ),
+        child: widget.child,
+      );
+}
+
+/// Counts up from zero to [value] (prices, numbers).
+class CountUp extends StatelessWidget {
+  const CountUp({super.key, required this.value, required this.builder});
+  final int value;
+  final Widget Function(int v) builder;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value.toDouble()),
+        duration: const Duration(milliseconds: 1100),
+        curve: Curves.easeOutCubic,
+        builder: (c, v, _) => builder(v.round()),
+      );
+}
+
+/// A pulsing grey block shown while content loads.
+class Skeleton extends StatefulWidget {
+  const Skeleton({super.key, this.width, this.height = 14, this.radius = 8});
+  final double? width;
+  final double height, radius;
+  @override
+  State<Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat(reverse: true);
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: c,
+        builder: (_, __) => Container(
+          width: widget.width,
+          height: widget.height,
+          decoration: BoxDecoration(color: Color.lerp(const Color(0xFFECE9DF), const Color(0xFFF7F5EE), c.value), borderRadius: BorderRadius.circular(widget.radius)),
+        ),
+      );
+}
+
+/// Placeholder shaped like a course card.
+class SkeletonCard extends StatelessWidget {
+  const SkeletonCard({super.key, this.width = 262, this.height = 288});
+  final double width, height;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(R.card), border: Border.all(color: C.line)),
+        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Skeleton(height: 112, radius: 0),
+          Padding(
+            padding: EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Skeleton(width: 170, height: 16),
+              SizedBox(height: 10),
+              Skeleton(height: 11),
+              SizedBox(height: 6),
+              Skeleton(width: 140, height: 11),
+              SizedBox(height: 14),
+              Skeleton(width: 90, height: 24, radius: 6),
+            ]),
+          ),
+        ]),
+      );
+}

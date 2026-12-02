@@ -80,7 +80,7 @@ class _ApplyScreenState extends State<ApplyScreen> {
             FCard(
               accent: true,
               child: Column(children: [
-                const Icon(Icons.check_circle, size: 56, color: C.green),
+                const PopIn(child: Icon(Icons.check_circle, size: 56, color: C.green)),
                 const Gap(10),
                 Text('Application received', style: Theme.of(context).textTheme.headlineSmall),
                 const Gap(8),

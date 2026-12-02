@@ -87,7 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 blurRadius: 26,
                                 offset: const Offset(0, 10))
                           ]),
-                      child: const Logo(size: 84),
+                      child: const FloatY(distance: 4, child: Logo(size: 84)),
                     ),
                   )),
               const Gap(18),
