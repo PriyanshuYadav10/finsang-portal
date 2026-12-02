@@ -148,32 +148,46 @@ class _HomeScreenState extends State<HomeScreen> {
       Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Center(child: Padding(padding: const EdgeInsets.only(top: 8), child: Text('Our Partners', style: Theme.of(context).textTheme.titleLarge))),
-          const Gap(12),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.9,
-            children: [
-              for (final p in st.partners)
-                FCard(
-                  pad: 12,
-                  onTap: () => onTab(2),
-                  child: Row(children: [
-                    PartnerLogo(p, size: 44),
-                    const SizedBox(width: 10),
-                    Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(s(p['short']).isEmpty ? s(p['name']) : s(p['short']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
-                      Text(s(p['role']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.muted, fontSize: 11.5, height: 1.2)),
-                    ])),
-                  ]),
-                ),
-            ],
+          const Gap(8),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 18, 14, 8),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.line), boxShadow: [BoxShadow(color: C.ink.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 6))]),
+            child: Column(children: [
+              const Text('IN ASSOCIATION WITH', style: TextStyle(color: C.goldDark, fontWeight: FontWeight.w800, fontSize: 10.5, letterSpacing: 1.8)),
+              const SizedBox(height: 4),
+              Text('One program, ${st.partners.length} organizations', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 16),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final p in st.partners)
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => onTab(2),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(children: [
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(shape: BoxShape.circle, gradient: C.goldGrad),
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                              child: SizedBox(width: 46, height: 46, child: FittedBox(fit: BoxFit.contain, child: PartnerLogo(p, size: 46))),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(s(p['short']).isEmpty ? s(p['name']) : s(p['short']), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5)),
+                          const SizedBox(height: 2),
+                          Text(s(p['role']).replaceAll(' Partner', ''), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: C.muted, fontSize: 10, height: 1.2)),
+                        ]),
+                      ),
+                    ),
+                  ),
+              ]),
+              const Divider(height: 22),
+              TextButton.icon(onPressed: () => onTab(2), icon: const Text('Meet all partners'), label: const Icon(Icons.arrow_forward_rounded, size: 16)),
+            ]),
           ),
-          Center(child: TextButton(onPressed: () => onTab(2), child: const Text('Meet all partners →'))),
           if (stories.isNotEmpty) ...[
             const Heading('Stories from our learners'),
             SizedBox(

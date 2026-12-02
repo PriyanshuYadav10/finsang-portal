@@ -17,7 +17,8 @@ String fmtDate(String iso) {
 String istTime(String iso) {
   if (iso.isEmpty) return '';
   try {
-    final d = DateTime.parse(iso).toUtc().add(const Duration(hours: 5, minutes: 30));
+    final d =
+        DateTime.parse(iso).toUtc().add(const Duration(hours: 5, minutes: 30));
     return DateFormat('h:mm a').format(d);
   } catch (_) {
     return '';
@@ -27,7 +28,10 @@ String istTime(String iso) {
 String hoursText(String inAt, String outAt) {
   if (inAt.isEmpty || outAt.isEmpty) return '';
   try {
-    final m = DateTime.parse(outAt).difference(DateTime.parse(inAt)).inMinutes.clamp(0, 100000);
+    final m = DateTime.parse(outAt)
+        .difference(DateTime.parse(inAt))
+        .inMinutes
+        .clamp(0, 100000);
     return '${m ~/ 60}h ${(m % 60).toString().padLeft(2, '0')}m';
   } catch (_) {
     return '';
@@ -37,7 +41,10 @@ String hoursText(String inAt, String outAt) {
 void toast(BuildContext c, String msg, {bool error = false}) {
   ScaffoldMessenger.of(c)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg), backgroundColor: error ? C.red : C.ink, duration: const Duration(seconds: 4)));
+    ..showSnackBar(SnackBar(
+        content: Text(msg),
+        backgroundColor: error ? C.red : C.ink,
+        duration: const Duration(seconds: 4)));
 }
 
 class Gap extends StatelessWidget {
@@ -48,7 +55,13 @@ class Gap extends StatelessWidget {
 }
 
 class FCard extends StatelessWidget {
-  const FCard({super.key, required this.child, this.pad = 18, this.accent = false, this.dark = false, this.onTap});
+  const FCard(
+      {super.key,
+      required this.child,
+      this.pad = 18,
+      this.accent = false,
+      this.dark = false,
+      this.onTap});
   final Widget child;
   final double pad;
   final bool accent, dark;
@@ -63,21 +76,41 @@ class FCard extends StatelessWidget {
         gradient: dark ? C.inkGrad : null,
         borderRadius: radius,
         border: Border.all(color: dark ? const Color(0xFF3A3320) : C.line),
-        boxShadow: [BoxShadow(color: (dark ? C.gold : C.ink).withValues(alpha: dark ? 0.10 : 0.045), blurRadius: 14, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+              color: (dark ? C.gold : C.ink)
+                  .withValues(alpha: dark ? 0.10 : 0.045),
+              blurRadius: 14,
+              offset: const Offset(0, 4))
+        ],
       ),
       child: ClipRRect(
         borderRadius: radius,
         child: Material(
           type: MaterialType.transparency,
           child: Stack(children: [
-            if (dark) const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: OrbitPainter()))),
+            if (dark)
+              const Positioned.fill(
+                  child: IgnorePointer(
+                      child: CustomPaint(painter: OrbitPainter()))),
             Padding(padding: EdgeInsets.all(pad), child: child),
-            if (accent) Positioned(left: 0, right: 0, top: 0, child: Container(height: 4, decoration: const BoxDecoration(gradient: C.goldGrad))),
+            if (accent)
+              Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: Container(
+                      height: 4,
+                      decoration: const BoxDecoration(gradient: C.goldGrad))),
           ]),
         ),
       ),
     );
-    return onTap == null ? box : Material(color: Colors.transparent, child: InkWell(borderRadius: radius, onTap: onTap, child: box));
+    return onTap == null
+        ? box
+        : Material(
+            color: Colors.transparent,
+            child: InkWell(borderRadius: radius, onTap: onTap, child: box));
   }
 }
 
@@ -94,7 +127,10 @@ class OrbitPainter extends CustomPainter {
     for (var i = 1; i <= 4; i++) {
       canvas.drawCircle(c, size.shortestSide * (0.28 + i * 0.2), p);
     }
-    canvas.drawCircle(Offset(size.width * 0.06, size.height * 1.05), size.shortestSide * 0.32, Paint()..color = C.gold.withValues(alpha: 0.07));
+    canvas.drawCircle(
+        Offset(size.width * 0.06, size.height * 1.05),
+        size.shortestSide * 0.32,
+        Paint()..color = C.gold.withValues(alpha: 0.07));
   }
 
   @override
@@ -103,7 +139,14 @@ class OrbitPainter extends CustomPainter {
 
 /// A circular progress ring with a label in the middle.
 class ProgressRing extends StatelessWidget {
-  const ProgressRing({super.key, required this.value, this.size = 92, this.stroke = 9, this.label, this.sub, this.onDark = true});
+  const ProgressRing(
+      {super.key,
+      required this.value,
+      this.size = 92,
+      this.stroke = 9,
+      this.label,
+      this.sub,
+      this.onDark = true});
   final double value;
   final double size, stroke;
   final String? label, sub;
@@ -120,8 +163,15 @@ class ProgressRing extends StatelessWidget {
             painter: _RingPainter(v, stroke, onDark),
             child: Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(label ?? '${(v * 100).round()}%', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: onDark ? C.goldBright : C.ink, fontSize: size * 0.25)),
-                if (sub != null) Text(sub!, style: TextStyle(color: onDark ? const Color(0xFFA9A79D) : C.muted, fontSize: size * 0.115)),
+                Text(label ?? '${(v * 100).round()}%',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: onDark ? C.goldBright : C.ink,
+                        fontSize: size * 0.25)),
+                if (sub != null)
+                  Text(sub!,
+                      style: TextStyle(
+                          color: onDark ? const Color(0xFFA9A79D) : C.muted,
+                          fontSize: size * 0.115)),
               ]),
             ),
           ),
@@ -135,18 +185,32 @@ class _RingPainter extends CustomPainter {
   final bool onDark;
   @override
   void paint(Canvas canvas, Size size) {
-    final r = Rect.fromLTWH(stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
-    canvas.drawArc(r, 0, 6.2832, false, Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..color = onDark ? Colors.white12 : const Color(0xFFECE7D6));
+    final r = Rect.fromLTWH(
+        stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
+    canvas.drawArc(
+        r,
+        0,
+        6.2832,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..color = onDark ? Colors.white12 : const Color(0xFFECE7D6));
     final g = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
-      ..shader = const SweepGradient(startAngle: -1.5708, endAngle: 4.7124, colors: [Color(0xFFE9CF8C), Color(0xFFC9A04A), Color(0xFFE9CF8C)]).createShader(r);
+      ..shader = const SweepGradient(
+              startAngle: -1.5708,
+              endAngle: 4.7124,
+              colors: [Color(0xFFE9CF8C), Color(0xFFC9A04A), Color(0xFFE9CF8C)])
+          .createShader(r);
     canvas.drawArc(r, -1.5708, 6.2832 * v, false, g);
   }
 
   @override
-  bool shouldRepaint(covariant _RingPainter old) => old.v != v || old.onDark != onDark;
+  bool shouldRepaint(covariant _RingPainter old) =>
+      old.v != v || old.onDark != onDark;
 }
 
 /// Fades and slides a child in; give each list item a growing [index] for a staggered entrance.
@@ -159,14 +223,22 @@ class FadeIn extends StatelessWidget {
         tween: Tween(begin: 0, end: 1),
         duration: Duration(milliseconds: 380 + (index.clamp(0, 8)) * 70),
         curve: Curves.easeOutCubic,
-        builder: (c, v, ch) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * 18), child: ch)),
+        builder: (c, v, ch) => Opacity(
+            opacity: v,
+            child: Transform.translate(
+                offset: Offset(0, (1 - v) * 18), child: ch)),
         child: child,
       );
 }
 
 /// Gold gradient call-to-action button.
 class GoldButton extends StatelessWidget {
-  const GoldButton({super.key, required this.text, required this.onTap, this.icon, this.busy = false});
+  const GoldButton(
+      {super.key,
+      required this.text,
+      required this.onTap,
+      this.icon,
+      this.busy = false});
   final String text;
   final VoidCallback? onTap;
   final IconData? icon;
@@ -175,19 +247,38 @@ class GoldButton extends StatelessWidget {
   Widget build(BuildContext context) => Opacity(
         opacity: onTap == null ? 0.55 : 1,
         child: Container(
-          decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(R.btn)),
+          decoration: BoxDecoration(
+              color: C.gold, borderRadius: BorderRadius.circular(R.btn)),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(R.btn),
               onTap: busy ? null : onTap,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-                  if (busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: C.ink)) else if (icon != null) Icon(icon, size: 20, color: C.ink),
-                  if (busy || icon != null) const SizedBox(width: 8),
-                  Flexible(child: Text(text, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.ink, fontWeight: FontWeight.w800, letterSpacing: 0.8, fontSize: 14.5))),
-                ]),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (busy)
+                        const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: C.ink))
+                      else if (icon != null)
+                        Icon(icon, size: 20, color: C.ink),
+                      if (busy || icon != null) const SizedBox(width: 8),
+                      Flexible(
+                          child: Text(text,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: C.ink,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                  fontSize: 14.5))),
+                    ]),
               ),
             ),
           ),
@@ -197,12 +288,18 @@ class GoldButton extends StatelessWidget {
 
 /// A rounded icon tile used in menus and lists.
 class IconTile extends StatelessWidget {
-  const IconTile(this.icon, {super.key, this.color = C.cream, this.fg = C.goldDark, this.size = 44});
+  const IconTile(this.icon,
+      {super.key, this.color = C.cream, this.fg = C.goldDark, this.size = 44});
   final IconData icon;
   final Color color, fg;
   final double size;
   @override
-  Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(size * 0.32)), child: Icon(icon, color: fg, size: size * 0.5));
+  Widget build(BuildContext context) => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+          color: color, borderRadius: BorderRadius.circular(size * 0.32)),
+      child: Icon(icon, color: fg, size: size * 0.5));
 }
 
 class Heading extends StatelessWidget {
@@ -215,10 +312,17 @@ class Heading extends StatelessWidget {
         padding: const EdgeInsets.only(top: 6, bottom: 12),
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(text, style: Theme.of(context).textTheme.titleLarge),
-            if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: const TextStyle(color: C.muted, fontSize: 13))),
-          ])),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text(text, style: Theme.of(context).textTheme.titleLarge),
+                if (sub != null)
+                  Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(sub!,
+                          style:
+                              const TextStyle(color: C.muted, fontSize: 13))),
+              ])),
           if (action != null) action!,
         ]),
       );
@@ -239,14 +343,21 @@ class TagChip extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(R.chip)),
-      child: Text(text, style: TextStyle(color: fg, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: .3)),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(R.chip)),
+      child: Text(text,
+          style: TextStyle(
+              color: fg,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: .3)),
     );
   }
 }
 
 class ProgressBar extends StatelessWidget {
-  const ProgressBar(this.value, {super.key, this.height = 8, this.onDark = false});
+  const ProgressBar(this.value,
+      {super.key, this.height = 8, this.onDark = false});
   final double value;
   final double height;
   final bool onDark;
@@ -273,7 +384,9 @@ class Empty extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 40, color: C.line),
           const Gap(10),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: C.muted)),
+          Text(text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: C.muted)),
         ])),
       );
 }
@@ -299,12 +412,15 @@ class Logo extends StatelessWidget {
   const Logo({super.key, this.size = 40});
   final double size;
   @override
-  Widget build(BuildContext context) => ClipOval(child: Image.asset('assets/logo.png', width: size, height: size, fit: BoxFit.cover));
+  Widget build(BuildContext context) => ClipOval(
+      child: Image.asset('assets/logo.png',
+          width: size, height: size, fit: BoxFit.cover));
 }
 
 /// A tappable list row used on More screens and lists.
 class NavRow extends StatelessWidget {
-  const NavRow(this.icon, this.title, {super.key, this.sub, this.onTap, this.trailing});
+  const NavRow(this.icon, this.title,
+      {super.key, this.sub, this.onTap, this.trailing});
   final IconData icon;
   final String title;
   final String? sub;
@@ -319,21 +435,28 @@ class NavRow extends StatelessWidget {
             IconTile(icon, size: 42),
             const SizedBox(width: 14),
             Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-              if (sub != null) Text(sub!, style: const TextStyle(color: C.muted, fontSize: 12.5)),
-            ])),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(title,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (sub != null)
+                    Text(sub!,
+                        style: const TextStyle(color: C.muted, fontSize: 12.5)),
+                ])),
             trailing ?? const Icon(Icons.chevron_right, color: C.muted),
           ]),
         ),
       );
 }
 
-Future<T?> pushPage<T>(BuildContext c, Widget page) => Navigator.of(c).push<T>(MaterialPageRoute(builder: (_) => page));
+Future<T?> pushPage<T>(BuildContext c, Widget page) =>
+    Navigator.of(c).push<T>(MaterialPageRoute(builder: (_) => page));
 
 /// Wraps a screen body in the standard padding and scroll behaviour with pull-to-refresh.
 class Body extends StatelessWidget {
-  const Body({super.key, required this.children, this.onRefresh, this.pad = 16});
+  const Body(
+      {super.key, required this.children, this.onRefresh, this.pad = 16});
   final List<Widget> children;
   final Future<void> Function()? onRefresh;
   final double pad;
@@ -344,7 +467,10 @@ class Body extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       children: children,
     );
-    return onRefresh == null ? list : RefreshIndicator(color: C.goldDark, onRefresh: onRefresh!, child: list);
+    return onRefresh == null
+        ? list
+        : RefreshIndicator(
+            color: C.goldDark, onRefresh: onRefresh!, child: list);
   }
 }
 
@@ -358,7 +484,14 @@ Color hexColor(String h, [Color fallback = C.cream]) {
 
 /// A coloured track card with a large emoji, used on the home screen and in lists.
 class TrackCard extends StatelessWidget {
-  const TrackCard({super.key, required this.icon, required this.name, required this.meta, required this.color, this.onTap, this.width});
+  const TrackCard(
+      {super.key,
+      required this.icon,
+      required this.name,
+      required this.meta,
+      required this.color,
+      this.onTap,
+      this.width});
   final String icon, name, meta, color;
   final VoidCallback? onTap;
   final double? width;
@@ -375,19 +508,51 @@ class TrackCard extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [base, Color.lerp(base, Colors.white, 0.55)!]),
+              gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [base, Color.lerp(base, Colors.white, 0.55)!]),
               borderRadius: BorderRadius.circular(R.card),
               border: Border.all(color: Colors.white, width: 2),
-              boxShadow: [BoxShadow(color: C.ink.withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 8))],
+              boxShadow: [
+                BoxShadow(
+                    color: C.ink.withValues(alpha: 0.08),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8))
+              ],
             ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(width: 52, height: 52, alignment: Alignment.center, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(16)), child: Text(icon, style: const TextStyle(fontSize: 28))),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                  width: 52,
+                  height: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(16)),
+                  child: Text(icon, style: const TextStyle(fontSize: 28))),
               const Spacer(),
-              Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.2)),
+              Text(name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15.5,
+                      height: 1.2)),
               const SizedBox(height: 6),
               Row(children: [
-                Expanded(child: Text(meta, style: TextStyle(color: C.ink.withValues(alpha: 0.6), fontSize: 12.5))),
-                Container(width: 28, height: 28, decoration: const BoxDecoration(color: C.ink, shape: BoxShape.circle), child: const Icon(Icons.arrow_forward_rounded, size: 16, color: C.goldBright)),
+                Expanded(
+                    child: Text(meta,
+                        style: TextStyle(
+                            color: C.ink.withValues(alpha: 0.6),
+                            fontSize: 12.5))),
+                Container(
+                    width: 28,
+                    height: 28,
+                    decoration: const BoxDecoration(
+                        color: C.ink, shape: BoxShape.circle),
+                    child: const Icon(Icons.arrow_forward_rounded,
+                        size: 16, color: C.goldBright)),
               ]),
             ]),
           ),
@@ -399,7 +564,13 @@ class TrackCard extends StatelessWidget {
 
 /// A course card: colour banner (category + mode), title, short description, partner, and a footer with duration, fee note and an arrow.
 class CourseCard extends StatelessWidget {
-  const CourseCard({super.key, required this.course, this.partner, this.onTap, this.width, this.height});
+  const CourseCard(
+      {super.key,
+      required this.course,
+      this.partner,
+      this.onTap,
+      this.width,
+      this.height});
   final J course;
   final J? partner;
   final VoidCallback? onTap;
@@ -409,46 +580,86 @@ class CourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = hexColor(s(course['color']));
-    final pn = partner == null ? '' : (s(partner!['short']).isEmpty ? s(partner!['name']) : s(partner!['short']));
+    final pn = partner == null
+        ? ''
+        : (s(partner!['short']).isEmpty
+            ? s(partner!['name'])
+            : s(partner!['short']));
     final mode = s(course['mode']).isEmpty ? 'Online' : s(course['mode']);
     final desc = s(course['short']);
     final footer = Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+      decoration:
+          const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
       child: Row(children: [
-        const Icon(Icons.schedule_rounded, size: 15, color: C.muted),
-        const SizedBox(width: 4),
-        Flexible(child: Text('${course['months']} months', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.muted, fontSize: 12.5, fontWeight: FontWeight.w600))),
-        const SizedBox(width: 8),
-        const Icon(Icons.verified_user_rounded, size: 15, color: C.green),
-        const SizedBox(width: 3),
-        const Flexible(child: Text('In fee', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.green, fontWeight: FontWeight.w700, fontSize: 12.5))),
+        Expanded(
+          child: Row(children: [
+            const Icon(Icons.schedule_rounded, size: 15, color: C.muted),
+            const SizedBox(width: 4),
+            Flexible(
+                child: Text('${course['months']} months',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        color: C.muted,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600))),
+            const SizedBox(width: 8),
+            const Icon(Icons.verified_user_rounded, size: 15, color: C.green),
+            const SizedBox(width: 3),
+            const Flexible(
+                child: Text('In fee',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: C.green,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12.5))),
+          ]),
+        ),
         const SizedBox(width: 6),
         Container(
           width: 30,
           height: 30,
           decoration: const BoxDecoration(shape: BoxShape.circle, color: C.ink),
-          child: const Icon(Icons.arrow_forward_rounded, size: 16, color: C.goldBright),
+          child: const Icon(Icons.arrow_forward_rounded,
+              size: 16, color: C.goldBright),
         ),
       ]),
     );
     final body = Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s(course['name']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, height: 1.25)),
+        Text(s(course['name']),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                fontWeight: FontWeight.w800, fontSize: 16, height: 1.25)),
         if (desc.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text(desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.muted, fontSize: 12.5, height: 1.35)),
+          Text(desc,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  color: C.muted, fontSize: 12.5, height: 1.35)),
         ],
         if (pn.isNotEmpty) ...[
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-            decoration: BoxDecoration(color: C.cream, borderRadius: BorderRadius.circular(6), border: Border.all(color: C.line)),
+            decoration: BoxDecoration(
+                color: C.cream,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: C.line)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.handshake_outlined, size: 14, color: C.goldDark),
               const SizedBox(width: 5),
-              Flexible(child: Text(pn, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+              Flexible(
+                  child: Text(pn,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w700))),
             ]),
           ),
         ],
@@ -464,42 +675,104 @@ class CourseCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(R.card),
           onTap: onTap,
           child: Container(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.card), border: Border.all(color: C.line), boxShadow: [BoxShadow(color: C.ink.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 5))]),
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(R.card),
+                border: Border.all(color: C.line),
+                boxShadow: [
+                  BoxShadow(
+                      color: C.ink.withValues(alpha: 0.05),
+                      blurRadius: 16,
+                      offset: const Offset(0, 5))
+                ]),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(R.card),
-              child: Column(mainAxisSize: height == null ? MainAxisSize.min : MainAxisSize.max, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  height: 112,
-                  width: double.infinity,
-                  decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [base, Color.lerp(base, Colors.white, 0.65)!])),
-                  child: Stack(children: [
-                    Positioned(right: -14, bottom: -22, child: Text(s(course['icon']), style: TextStyle(fontSize: 88, color: Colors.white.withValues(alpha: 0.35)))),
-                    Positioned(
-                      left: 14,
-                      bottom: 12,
-                      child: Container(
-                        width: 56,
-                        height: 56,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 4))]),
-                        child: Text(s(course['icon']), style: const TextStyle(fontSize: 30)),
-                      ),
+              child: Column(
+                  mainAxisSize:
+                      height == null ? MainAxisSize.min : MainAxisSize.max,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      height: 112,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                            base,
+                            Color.lerp(base, Colors.white, 0.65)!
+                          ])),
+                      child: Stack(children: [
+                        Positioned(
+                            right: -14,
+                            bottom: -22,
+                            child: Text(s(course['icon']),
+                                style: TextStyle(
+                                    fontSize: 88,
+                                    color:
+                                        Colors.white.withValues(alpha: 0.35)))),
+                        Positioned(
+                          left: 14,
+                          bottom: 12,
+                          child: Container(
+                            width: 56,
+                            height: 56,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.12),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4))
+                                ]),
+                            child: Text(s(course['icon']),
+                                style: const TextStyle(fontSize: 30)),
+                          ),
+                        ),
+                        Positioned(
+                          left: 14,
+                          top: 10,
+                          child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  borderRadius: BorderRadius.circular(20)),
+                              child: Text(s(course['cat']),
+                                  style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800))),
+                        ),
+                        Positioned(
+                          right: 0,
+                          top: 0,
+                          child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6),
+                              decoration: const BoxDecoration(
+                                  color: Color(0xFF1F2F86),
+                                  borderRadius: BorderRadius.only(
+                                      bottomLeft: Radius.circular(12))),
+                              child: Text(mode,
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12))),
+                        ),
+                      ]),
                     ),
-                    Positioned(
-                      left: 14,
-                      top: 10,
-                      child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(20)), child: Text(s(course['cat']), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800))),
-                    ),
-                    Positioned(
-                      right: 0,
-                      top: 0,
-                      child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: const BoxDecoration(color: Color(0xFF1F2F86), borderRadius: BorderRadius.only(bottomLeft: Radius.circular(12))), child: Text(mode, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12))),
-                    ),
+                    if (height == null)
+                      body
+                    else
+                      Expanded(
+                          child: SingleChildScrollView(
+                              physics: const NeverScrollableScrollPhysics(),
+                              child: body)),
+                    footer,
                   ]),
-                ),
-                if (height == null) body else Expanded(child: SingleChildScrollView(physics: const NeverScrollableScrollPhysics(), child: body)),
-                footer,
-              ]),
             ),
           ),
         ),
@@ -521,9 +794,27 @@ class ServiceTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 56, height: 56, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: C.line), boxShadow: [BoxShadow(color: C.ink.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 3))]), child: Icon(icon, color: C.goldDark, size: 26)),
+            Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: C.line),
+                    boxShadow: [
+                      BoxShadow(
+                          color: C.ink.withValues(alpha: 0.05),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3))
+                    ]),
+                child: Icon(icon, color: C.goldDark, size: 26)),
             const SizedBox(height: 7),
-            Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, height: 1.2)),
+            Text(label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 11.5, fontWeight: FontWeight.w700, height: 1.2)),
           ]),
         ),
       );
@@ -531,7 +822,11 @@ class ServiceTile extends StatelessWidget {
 
 /// A password box with a show / hide eye.
 class PwField extends StatefulWidget {
-  const PwField({super.key, required this.controller, required this.label, this.validator});
+  const PwField(
+      {super.key,
+      required this.controller,
+      required this.label,
+      this.validator});
   final TextEditingController controller;
   final String label;
   final String? Function(String?)? validator;
@@ -551,7 +846,8 @@ class _PwFieldState extends State<PwField> {
           counterText: '',
           suffixIcon: IconButton(
             tooltip: show ? 'Hide password' : 'Show password',
-            icon: Icon(show ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+            icon: Icon(
+                show ? Icons.visibility_off_rounded : Icons.visibility_rounded),
             onPressed: () => setState(() => show = !show),
           ),
         ),
