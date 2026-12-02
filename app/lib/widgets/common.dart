@@ -397,20 +397,66 @@ class TrackCard extends StatelessWidget {
   }
 }
 
-/// A course card in the style of the Skill India app: colour banner with a badge, title, partner chip, fee note and meta.
+/// A course card: colour banner (category + mode), title, short description, partner, and a footer with duration, fee note and an arrow.
 class CourseCard extends StatelessWidget {
-  const CourseCard({super.key, required this.course, this.partner, this.onTap, this.width});
+  const CourseCard({super.key, required this.course, this.partner, this.onTap, this.width, this.height});
   final J course;
   final J? partner;
   final VoidCallback? onTap;
   final double? width;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final base = hexColor(s(course['color']));
     final pn = partner == null ? '' : (s(partner!['short']).isEmpty ? s(partner!['name']) : s(partner!['short']));
+    final mode = s(course['mode']).isEmpty ? 'Online' : s(course['mode']);
+    final desc = s(course['short']);
+    final footer = Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line))),
+      child: Row(children: [
+        const Icon(Icons.schedule_rounded, size: 15, color: C.muted),
+        const SizedBox(width: 4),
+        Text('${course['months']} months', style: const TextStyle(color: C.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+        const SizedBox(width: 10),
+        const Icon(Icons.verified_user_rounded, size: 15, color: C.green),
+        const SizedBox(width: 3),
+        const Flexible(child: Text('In fee', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: C.green, fontWeight: FontWeight.w700, fontSize: 12.5))),
+        const Spacer(),
+        Container(
+          width: 30,
+          height: 30,
+          decoration: const BoxDecoration(shape: BoxShape.circle, color: C.ink),
+          child: const Icon(Icons.arrow_forward_rounded, size: 16, color: C.goldBright),
+        ),
+      ]),
+    );
+    final body = Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(s(course['name']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, height: 1.25)),
+        if (desc.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: C.muted, fontSize: 12.5, height: 1.35)),
+        ],
+        if (pn.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(color: C.cream, borderRadius: BorderRadius.circular(6), border: Border.all(color: C.line)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.handshake_outlined, size: 14, color: C.goldDark),
+              const SizedBox(width: 5),
+              Flexible(child: Text(pn, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+            ]),
+          ),
+        ],
+      ]),
+    );
     return SizedBox(
       width: width,
+      height: height,
       child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(R.card),
@@ -418,46 +464,41 @@ class CourseCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(R.card),
           onTap: onTap,
           child: Container(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.card), border: Border.all(color: C.line), boxShadow: [BoxShadow(color: C.ink.withValues(alpha: 0.045), blurRadius: 14, offset: const Offset(0, 4))]),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.card), border: Border.all(color: C.line), boxShadow: [BoxShadow(color: C.ink.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 5))]),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(R.card),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Stack(children: [
-                  Container(
-                    height: 112,
-                    width: double.infinity,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [base, Color.lerp(base, Colors.white, 0.6)!])),
-                    child: Text(s(course['icon']), style: const TextStyle(fontSize: 52)),
-                  ),
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: const BoxDecoration(color: Color(0xFF1F2F86), borderRadius: BorderRadius.only(bottomLeft: Radius.circular(10))), child: Text(s(course['mode']).isEmpty ? 'Online' : s(course['mode']), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12))),
-                  ),
-                ]),
-                Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s(course['name']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, height: 1.25)),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      if (pn.isNotEmpty) Flexible(child: Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: C.line)), child: Text(pn, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)))),
-                      if (pn.isNotEmpty) const SizedBox(width: 10),
-                      const Icon(Icons.verified_user_rounded, size: 15, color: C.green),
-                      const SizedBox(width: 4),
-                      const Text('In your fee', style: TextStyle(color: C.green, fontWeight: FontWeight.w700, fontSize: 12.5)),
-                    ]),
-                    const SizedBox(height: 10),
-                    Row(children: [
-                      Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFEFEEE9), borderRadius: BorderRadius.circular(14)), child: Text(s(course['cat']), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
-                      const SizedBox(width: 10),
-                      const Icon(Icons.schedule_rounded, size: 15, color: C.muted),
-                      const SizedBox(width: 4),
-                      Text('${course['months']} months', style: const TextStyle(color: C.muted, fontSize: 12.5)),
-                    ]),
+              child: Column(mainAxisSize: height == null ? MainAxisSize.min : MainAxisSize.max, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  height: 112,
+                  width: double.infinity,
+                  decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [base, Color.lerp(base, Colors.white, 0.65)!])),
+                  child: Stack(children: [
+                    Positioned(right: -14, bottom: -22, child: Text(s(course['icon']), style: TextStyle(fontSize: 88, color: Colors.white.withValues(alpha: 0.35)))),
+                    Positioned(
+                      left: 14,
+                      bottom: 12,
+                      child: Container(
+                        width: 56,
+                        height: 56,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 4))]),
+                        child: Text(s(course['icon']), style: const TextStyle(fontSize: 30)),
+                      ),
+                    ),
+                    Positioned(
+                      left: 14,
+                      top: 10,
+                      child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(20)), child: Text(s(course['cat']), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800))),
+                    ),
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: const BoxDecoration(color: Color(0xFF1F2F86), borderRadius: BorderRadius.only(bottomLeft: Radius.circular(12))), child: Text(mode, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12))),
+                    ),
                   ]),
                 ),
+                if (height == null) body else Expanded(child: body),
+                footer,
               ]),
             ),
           ),

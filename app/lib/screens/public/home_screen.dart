@@ -133,7 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ]),
       ),
       SizedBox(
-        height: 322,
+        height: 284,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -141,7 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
           separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (c, i) {
             final p = st.programs[i];
-            return FadeIn(index: i, child: CourseCard(width: 262, course: p, partner: st.partnerById(s(p['partner'])), onTap: () => pushPage(context, ProgramDetail(id: s(p['id'])))));
+            return FadeIn(index: i, child: CourseCard(width: 262, height: 272, course: p, partner: st.partnerById(s(p['partner'])), onTap: () => pushPage(context, ProgramDetail(id: s(p['id'])))));
           },
         ),
       ),
