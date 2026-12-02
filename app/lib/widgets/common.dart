@@ -108,9 +108,12 @@ class FCard extends StatelessWidget {
     );
     return onTap == null
         ? box
-        : Material(
-            color: Colors.transparent,
-            child: InkWell(borderRadius: radius, onTap: onTap, child: box));
+        : Pressable(
+            scale: 0.985,
+            child: Material(
+                color: Colors.transparent,
+                child:
+                    InkWell(borderRadius: radius, onTap: onTap, child: box)));
   }
 }
 
@@ -226,7 +229,8 @@ class FadeIn extends StatelessWidget {
         builder: (c, v, ch) => Opacity(
             opacity: v,
             child: Transform.translate(
-                offset: Offset(0, (1 - v) * 18), child: ch)),
+                offset: Offset(0, (1 - v) * 18),
+                child: Transform.scale(scale: 0.96 + 0.04 * v, child: ch))),
         child: child,
       );
 }
@@ -244,41 +248,46 @@ class GoldButton extends StatelessWidget {
   final IconData? icon;
   final bool busy;
   @override
-  Widget build(BuildContext context) => Opacity(
-        opacity: onTap == null ? 0.55 : 1,
-        child: Container(
-          decoration: BoxDecoration(
-              color: C.gold, borderRadius: BorderRadius.circular(R.btn)),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(R.btn),
-              onTap: busy ? null : onTap,
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-                child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (busy)
-                        const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: C.ink))
-                      else if (icon != null)
-                        Icon(icon, size: 20, color: C.ink),
-                      if (busy || icon != null) const SizedBox(width: 8),
-                      Flexible(
-                          child: Text(text,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  color: C.ink,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
-                                  fontSize: 14.5))),
-                    ]),
+  Widget build(BuildContext context) => Pressable(
+        enabled: onTap != null && !busy,
+        scale: 0.97,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 200),
+          opacity: onTap == null ? 0.55 : 1,
+          child: Container(
+            decoration: BoxDecoration(
+                color: C.gold, borderRadius: BorderRadius.circular(R.btn)),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(R.btn),
+                onTap: busy ? null : onTap,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                  child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (busy)
+                          const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: C.ink))
+                        else if (icon != null)
+                          Icon(icon, size: 20, color: C.ink),
+                        if (busy || icon != null) const SizedBox(width: 8),
+                        Flexible(
+                            child: Text(text,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: C.ink,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.8,
+                                    fontSize: 14.5))),
+                      ]),
+                ),
               ),
             ),
           ),
@@ -364,11 +373,16 @@ class ProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(height),
-        child: LinearProgressIndicator(
-          value: value.clamp(0, 1),
-          minHeight: height,
-          backgroundColor: onDark ? Colors.white24 : const Color(0xFFECE7D6),
-          valueColor: const AlwaysStoppedAnimation(C.gold),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
+          duration: const Duration(milliseconds: 800),
+          curve: Curves.easeOutCubic,
+          builder: (c, v, _) => LinearProgressIndicator(
+            value: v,
+            minHeight: height,
+            backgroundColor: onDark ? Colors.white24 : const Color(0xFFECE7D6),
+            valueColor: const AlwaysStoppedAnimation(C.gold),
+          ),
         ),
       );
 }
@@ -665,119 +679,122 @@ class CourseCard extends StatelessWidget {
         ],
       ]),
     );
-    return SizedBox(
-      width: width,
-      height: height,
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(R.card),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(R.card),
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(R.card),
-                border: Border.all(color: C.line),
-                boxShadow: [
-                  BoxShadow(
-                      color: C.ink.withValues(alpha: 0.05),
-                      blurRadius: 16,
-                      offset: const Offset(0, 5))
-                ]),
-            child: ClipRRect(
+    return Pressable(
+        scale: 0.975,
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(R.card),
+            child: InkWell(
               borderRadius: BorderRadius.circular(R.card),
-              child: Column(
-                  mainAxisSize:
-                      height == null ? MainAxisSize.min : MainAxisSize.max,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      height: 112,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                            base,
-                            Color.lerp(base, Colors.white, 0.65)!
-                          ])),
-                      child: Stack(children: [
-                        Positioned(
-                            right: -14,
-                            bottom: -22,
-                            child: Text(s(course['icon']),
-                                style: TextStyle(
-                                    fontSize: 88,
-                                    color:
-                                        Colors.white.withValues(alpha: 0.35)))),
-                        Positioned(
-                          left: 14,
-                          bottom: 12,
-                          child: Container(
-                            width: 56,
-                            height: 56,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
+              onTap: onTap,
+              child: Container(
+                decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(R.card),
+                    border: Border.all(color: C.line),
+                    boxShadow: [
+                      BoxShadow(
+                          color: C.ink.withValues(alpha: 0.05),
+                          blurRadius: 16,
+                          offset: const Offset(0, 5))
+                    ]),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(R.card),
+                  child: Column(
+                      mainAxisSize:
+                          height == null ? MainAxisSize.min : MainAxisSize.max,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          height: 112,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                base,
+                                Color.lerp(base, Colors.white, 0.65)!
+                              ])),
+                          child: Stack(children: [
+                            Positioned(
+                                right: -14,
+                                bottom: -22,
+                                child: Text(s(course['icon']),
+                                    style: TextStyle(
+                                        fontSize: 88,
+                                        color: Colors.white
+                                            .withValues(alpha: 0.35)))),
+                            Positioned(
+                              left: 14,
+                              bottom: 12,
+                              child: Container(
+                                width: 56,
+                                height: 56,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(16),
+                                    boxShadow: [
+                                      BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.12),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 4))
+                                    ]),
+                                child: Text(s(course['icon']),
+                                    style: const TextStyle(fontSize: 30)),
+                              ),
+                            ),
+                            Positioned(
+                              left: 14,
+                              top: 10,
+                              child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
                                       color:
-                                          Colors.black.withValues(alpha: 0.12),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4))
-                                ]),
-                            child: Text(s(course['icon']),
-                                style: const TextStyle(fontSize: 30)),
-                          ),
+                                          Colors.white.withValues(alpha: 0.85),
+                                      borderRadius: BorderRadius.circular(20)),
+                                  child: Text(s(course['cat']),
+                                      style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800))),
+                            ),
+                            Positioned(
+                              right: 0,
+                              top: 0,
+                              child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 6),
+                                  decoration: const BoxDecoration(
+                                      color: Color(0xFF1F2F86),
+                                      borderRadius: BorderRadius.only(
+                                          bottomLeft: Radius.circular(12))),
+                                  child: Text(mode,
+                                      style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12))),
+                            ),
+                          ]),
                         ),
-                        Positioned(
-                          left: 14,
-                          top: 10,
-                          child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.85),
-                                  borderRadius: BorderRadius.circular(20)),
-                              child: Text(s(course['cat']),
-                                  style: const TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w800))),
-                        ),
-                        Positioned(
-                          right: 0,
-                          top: 0,
-                          child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 6),
-                              decoration: const BoxDecoration(
-                                  color: Color(0xFF1F2F86),
-                                  borderRadius: BorderRadius.only(
-                                      bottomLeft: Radius.circular(12))),
-                              child: Text(mode,
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12))),
-                        ),
+                        if (height == null)
+                          body
+                        else
+                          Expanded(
+                              child: SingleChildScrollView(
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  child: body)),
+                        footer,
                       ]),
-                    ),
-                    if (height == null)
-                      body
-                    else
-                      Expanded(
-                          child: SingleChildScrollView(
-                              physics: const NeverScrollableScrollPhysics(),
-                              child: body)),
-                    footer,
-                  ]),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
-    );
+        ));
   }
 }
 
@@ -788,7 +805,9 @@ class ServiceTile extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Pressable(
+      scale: 0.92,
+      child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Padding(
@@ -817,7 +836,7 @@ class ServiceTile extends StatelessWidget {
                     fontSize: 11.5, fontWeight: FontWeight.w700, height: 1.2)),
           ]),
         ),
-      );
+      ));
 }
 
 /// A password box with a show / hide eye.
@@ -851,5 +870,53 @@ class _PwFieldState extends State<PwField> {
             onPressed: () => setState(() => show = !show),
           ),
         ),
+      );
+}
+
+/// Presses in a little while a finger is down on the child (cards, buttons and tiles).
+class Pressable extends StatefulWidget {
+  const Pressable(
+      {super.key, required this.child, this.enabled = true, this.scale = 0.96});
+  final Widget child;
+  final bool enabled;
+  final double scale;
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool down = false;
+  void _set(bool v) {
+    if (widget.enabled && down != v) setState(() => down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (_) => _set(true),
+        onPointerUp: (_) => _set(false),
+        onPointerCancel: (_) => _set(false),
+        child: AnimatedScale(
+            scale: down ? widget.scale : 1,
+            duration: const Duration(milliseconds: 130),
+            curve: Curves.easeOut,
+            child: widget.child),
+      );
+}
+
+/// One page of a tab view that stays mounted: it fades and rises a little when its tab becomes active.
+class TabPage extends StatelessWidget {
+  const TabPage({super.key, required this.active, required this.child});
+  final bool active;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+        opacity: active ? 1 : 0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+        child: AnimatedSlide(
+            offset: active ? Offset.zero : const Offset(0, 0.025),
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            child: child),
       );
 }

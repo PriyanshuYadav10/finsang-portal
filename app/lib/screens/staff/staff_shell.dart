@@ -27,14 +27,23 @@ class _StaffShellState extends State<StaffShell> {
     final canReview = st.can('assessments') || st.can('assignments');
     final tabs = <(String, IconData, Widget)>[
       ('Overview', Icons.dashboard_rounded, const StaffOverview()),
-      if (canPeople) (st.isTeacher ? 'Students' : 'People', Icons.groups_rounded, const PeopleScreen()),
-      if (canReview) ('Reviews', Icons.rate_review_rounded, const ReviewsScreen()),
+      if (canPeople)
+        (
+          st.isTeacher ? 'Students' : 'People',
+          Icons.groups_rounded,
+          const PeopleScreen()
+        ),
+      if (canReview)
+        ('Reviews', Icons.rate_review_rounded, const ReviewsScreen()),
       ('More', Icons.grid_view_rounded, const StaffMore()),
     ];
     if (tab >= tabs.length) tab = 0;
     return Scaffold(
       appBar: const TopBar(),
-      body: IndexedStack(index: tab, children: [for (final t in tabs) t.$3]),
+      body: IndexedStack(index: tab, children: [
+        for (var i = 0; i < tabs.length; i++)
+          TabPage(active: tab == i, child: tabs[i].$3)
+      ]),
       bottomNavigationBar: FloatingNav(
         index: tab,
         onTap: (i) => setState(() => tab = i),

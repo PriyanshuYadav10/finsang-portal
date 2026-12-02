@@ -25,14 +25,29 @@ class _PublicShellState extends State<PublicShell> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [HomeScreen(onTab: go), const ProgramsScreen(), const PartnersScreen(embedded: true), const ApplyScreen(), const MoreScreen()];
+    final pages = [
+      HomeScreen(onTab: go),
+      const ProgramsScreen(),
+      const PartnersScreen(embedded: true),
+      const ApplyScreen(),
+      const MoreScreen()
+    ];
     return Scaffold(
       appBar: const TopBar(),
-      body: IndexedStack(index: tab, children: pages),
+      body: IndexedStack(index: tab, children: [
+        for (var i = 0; i < pages.length; i++)
+          TabPage(active: tab == i, child: pages[i])
+      ]),
       bottomNavigationBar: FloatingNav(
         index: tab,
         onTap: go,
-        items: const [NavItem(Icons.home_rounded, 'Home'), NavItem(Icons.school_rounded, 'Courses'), NavItem(Icons.handshake_rounded, 'Partners'), NavItem(Icons.edit_note_rounded, 'Apply'), NavItem(Icons.grid_view_rounded, 'More')],
+        items: const [
+          NavItem(Icons.home_rounded, 'Home'),
+          NavItem(Icons.school_rounded, 'Courses'),
+          NavItem(Icons.handshake_rounded, 'Partners'),
+          NavItem(Icons.edit_note_rounded, 'Apply'),
+          NavItem(Icons.grid_view_rounded, 'More')
+        ],
       ),
     );
   }

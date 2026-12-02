@@ -23,11 +23,25 @@ class _StudentShellState extends State<StudentShell> {
   @override
   Widget build(BuildContext context) {
     final st = context.watch<AppStore>();
-    final pages = [StudentHome(onTab: go), const LearnScreen(), const PracticeScreen(), const PlacementScreen(embedded: true), const StudentMore()];
-    final pending = st.assignmentsOf(s(st.studentRec()?['program'])).where((a) => st.assignmentStatus(a) == 'Pending' || st.assignmentStatus(a) == 'Overdue').length;
+    final pages = [
+      StudentHome(onTab: go),
+      const LearnScreen(),
+      const PracticeScreen(),
+      const PlacementScreen(embedded: true),
+      const StudentMore()
+    ];
+    final pending = st
+        .assignmentsOf(s(st.studentRec()?['program']))
+        .where((a) =>
+            st.assignmentStatus(a) == 'Pending' ||
+            st.assignmentStatus(a) == 'Overdue')
+        .length;
     return Scaffold(
       appBar: const TopBar(),
-      body: IndexedStack(index: tab, children: pages),
+      body: IndexedStack(index: tab, children: [
+        for (var i = 0; i < pages.length; i++)
+          TabPage(active: tab == i, child: pages[i])
+      ]),
       bottomNavigationBar: FloatingNav(
         index: tab,
         onTap: go,
