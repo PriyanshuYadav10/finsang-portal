@@ -9,7 +9,7 @@ class NavItem {
   final int badge;
 }
 
-/// A floating dark bar. The selected tab grows into a gold pill with its label; the others show just an icon.
+/// A flat bottom bar with a label under every icon. The selected tab gets a soft gold block, like the Skill India app.
 class FloatingNav extends StatelessWidget {
   const FloatingNav({super.key, required this.items, required this.index, required this.onTap});
   final List<NavItem> items;
@@ -17,51 +17,28 @@ class FloatingNav extends StatelessWidget {
   final ValueChanged<int> onTap;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-        top: false,
-        minimum: const EdgeInsets.only(bottom: 8),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
-          child: Container(
-            height: 64,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(
-              gradient: C.inkGrad,
-              borderRadius: BorderRadius.circular(32),
-              border: Border.all(color: C.gold.withValues(alpha: 0.35)),
-              boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 22, offset: Offset(0, 8))],
-            ),
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: C.line)), boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, -2))]),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 62,
             child: Row(children: [
               for (var i = 0; i < items.length; i++)
                 Expanded(
-                  flex: i == index ? 5 : 3,
-                  child: Semantics(
-                    button: true,
-                    selected: i == index,
-                    label: items[i].label,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onTap(i),
-                      child: Center(
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 260),
-                          curve: Curves.easeOutCubic,
-                          height: 46,
-                          padding: EdgeInsets.symmetric(horizontal: i == index ? 14 : 8),
-                          decoration: BoxDecoration(gradient: i == index ? C.goldGrad : null, borderRadius: BorderRadius.circular(23)),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Badge(
-                              isLabelVisible: items[i].badge > 0,
-                              label: Text('${items[i].badge}'),
-                              child: Icon(items[i].icon, size: 24, color: i == index ? C.ink : const Color(0xFFB9B6A8)),
-                            ),
-                            if (i == index) ...[
-                              const SizedBox(width: 6),
-                              Flexible(child: Text(items[i].label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: C.ink))),
-                            ],
-                          ]),
+                  child: InkWell(
+                    onTap: () => onTap(i),
+                    child: Container(
+                      color: i == index ? const Color(0xFFFBF1D9) : Colors.transparent,
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Badge(
+                          isLabelVisible: items[i].badge > 0,
+                          label: Text('${items[i].badge}'),
+                          child: Icon(items[i].icon, size: 24, color: i == index ? C.goldDark : const Color(0xFF8C8A82)),
                         ),
-                      ),
+                        const SizedBox(height: 3),
+                        Text(items[i].label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: i == index ? FontWeight.w800 : FontWeight.w600, color: i == index ? C.goldDark : const Color(0xFF8C8A82))),
+                      ]),
                     ),
                   ),
                 ),
