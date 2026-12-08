@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf dist/hostinger && mkdir -p dist/hostinger
+node scripts/seo-build.js
+node scripts/seo-build.js
 cp -R public/. dist/hostinger/
 cp php/api.php php/install.php php/.htaccess dist/hostinger/
 mkdir -p dist/hostinger/_app && cp -R php/_app/lib php/_app/seed php/_app/.htaccess php/_app/index.php dist/hostinger/_app/

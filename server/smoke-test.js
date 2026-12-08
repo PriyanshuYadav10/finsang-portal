@@ -213,6 +213,21 @@ const start = async () => {
     ok(formPost.status === 415, 'non-JSON state-changing request rejected');
     const nf = async (u) => (await fetch(base + u)).headers.get('content-type') !== 'application/javascript' && !(await (await fetch(base + u)).text()).includes('require(');
     ok((await nf('/server/index.js')) && (await nf('/data/finsang.db')) && (await nf('/_app/config.php')) && (await fetch(base + '/_app/config.php')).status !== 200, 'server code, config and database are not publicly served');
+
+    /* SEO */
+    const seoRb = await fetch(base + '/robots.txt'), seoRbt = await seoRb.text();
+    ok(seoRb.status === 200 && /Sitemap: .*\/sitemap\.xml/.test(seoRbt) && /Disallow: \/api\//.test(seoRbt), 'robots.txt lists the sitemap and blocks /api/');
+    const seoSm = await (await fetch(base + '/sitemap.xml')).text();
+    ok(seoSm.includes('<urlset') && seoSm.includes('/programs/software-development') && seoSm.includes('/programs</loc>') && !seoSm.includes('admin'), 'sitemap.xml lists public pages and programs');
+    const seoPg = await fetch(base + '/programs/software-development'), seoPgH = await seoPg.text();
+    ok(seoPg.status === 200 && /<title>Software Development Course/.test(seoPgH) && seoPgH.includes('rel="canonical" href="') && seoPgH.includes('/programs/software-development"') && seoPgH.includes('"@type":"Course"') && seoPgH.includes('"priceCurrency":"INR"') && seoPgH.includes('<h1>Software Development Program</h1>') && /<base href="\/">/.test(seoPgH), 'program page is server-rendered with title, canonical, Course JSON-LD and crawler body');
+    const seoHm = await (await fetch(base + '/')).text();
+    ok(/<link rel="canonical" href="[^"]*\/">/.test(seoHm) && seoHm.includes('og:image') && seoHm.includes('EducationalOrganization') && !/3 months/.test(seoHm), 'home page has canonical, Open Graph and Organization schema');
+    ok(/name="robots" content="noindex/.test(await (await fetch(base + '/admin-overview.html')).text()) && /name="robots" content="noindex/.test(await (await fetch(base + '/login.html')).text()), 'portal and login pages are noindex');
+    const seoOld = await fetch(base + '/program.html?id=software-development', { redirect: 'manual' });
+    ok(seoOld.status === 301 && seoOld.headers.get('location') === '/programs/software-development', 'old program.html?id= links redirect to the clean URL');
+    const nf404 = await fetch(base + '/programs/does-not-exist'), nfh = await nf404.text();
+    ok(nf404.status === 404 && /noindex/.test(nfh), 'unknown URLs return 404 with noindex');
   } catch (e) { console.error(e); fails++; }
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   server.close(); process.exit(fails ? 1 : 0);

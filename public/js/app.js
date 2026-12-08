@@ -133,22 +133,30 @@ FS.guard=role=>{const u=FS.user();if(!u){FS.ui.after=null;FS.go('#/login?next='+
    Code builds links as '#/path?query'; FS.toUrl turns them into real files:
    /programs/x -> program.html?id=x ; /student/videos -> student-videos.html ; /about -> about.html */
 FS.toUrl=h=>{const raw=String(h).replace(/^#/,'')||'/';const i=raw.indexOf('?');const path=i<0?raw:raw.slice(0,i),q=i<0?'':raw.slice(i+1);let m,f;
- if(m=path.match(/^\/programs\/([\w-]+)$/)){f='program.html';return f+'?id='+m[1]+(q?'&'+q:'')}
+ if(m=path.match(/^\/programs\/([\w-]+)$/))return '/programs/'+m[1]+(q?'?'+q:'');
  if(m=path.match(/^\/(student|admin|trainer)\/(\w+)$/))f=m[1]+'-'+m[2]+'.html';
- else f=path==='/'?'index.html':path.slice(1)+'.html';
+ else if(path==='/')return '/'+(q?'?'+q:'');
+ else return path+(q?'?'+q:'');
  return f+(q?'?'+q:'')};
 FS.go=h=>{location.href=FS.toUrl(h)};
 FS.fixLinks=(root)=>(root||document).querySelectorAll('a[href^="#/"]').forEach(a=>a.setAttribute('href',FS.toUrl(a.getAttribute('href'))));
-FS.here=()=>{const name=(location.pathname.split('/').pop()||'index.html').replace(/\.html$/,'');const q=new URLSearchParams(location.search);
+FS.here=()=>{const q=new URLSearchParams(location.search);let pm=location.pathname.match(/^\/programs\/([\w-]+)\/?$/);if(pm)return['/programs/'+pm[1],q];const name=(location.pathname.split('/').pop()||'index.html').replace(/\.html$/,'');
  if(name==='index')return['/',q];if(name==='program')return['/programs/'+(q.get('id')||''),q];
  const m=name.match(/^(student|admin|trainer)-(\w+)$/);return m?['/'+m[1]+'/'+m[2],q]:['/'+name,q]};
 FS.labelTables=()=>document.querySelectorAll('.tbl').forEach(t=>{const h=[...t.querySelectorAll('tr:first-child th')].map(x=>x.textContent.trim());t.querySelectorAll('tr').forEach(r=>[...r.children].forEach((c,i)=>{if(c.tagName==='TD'&&!c.hasAttribute('colspan'))c.setAttribute('data-label',h[i]||'')}))});
 FS.render=(keepScroll)=>{FS.quiet=!!keepScroll;
   const [path,query]=FS.here();
   FS.closeModal();
-  for(const r of FS.routes){const m=path.match(r.re);if(m){r.fn(m.slice(1),query);FS.fixLinks();FS.labelTables();if(!keepScroll)window.scrollTo(0,0);return}}
+  for(const r of FS.routes){const m=path.match(r.re);if(m){r.fn(m.slice(1),query);FS.fixLinks();FS.seoClient(path);FS.labelTables();if(!keepScroll)window.scrollTo(0,0);return}}
   FS.mountPublic(`<div class="sec"><div class="wrap empty"><h2>Page not found</h2><p style="margin:10px 0 20px">The page you requested does not exist.</p><a class="btn btn-p" href="#/">Go Home</a></div></div>`);FS.fixLinks();
 };
+
+
+/* SEO (client side): structured data that depends on admin-editable content (FAQs) — search engines render JS and read it */
+FS.seoClient=path=>{try{let o=null;
+ if(path==='/faq'&&FS.faqListF){const all=FS.faqListF().filter(f=>f[0]&&f[1]);if(all.length)o={'@context':'https://schema.org','@type':'FAQPage',mainEntity:all.slice(0,30).map(f=>({'@type':'Question',name:String(f[0]),acceptedAnswer:{'@type':'Answer',text:String(f[1])}}))}}
+ let s=document.getElementById('ld-dyn');if(!o){if(s)s.remove();return}
+ if(!s){s=document.createElement('script');s.type='application/ld+json';s.id='ld-dyn';document.head.appendChild(s)}s.textContent=JSON.stringify(o).replace(/</g,'\\u003c')}catch(e){}};
 
 /* shared actions */
 A.menu=()=>document.getElementById('navl').classList.toggle('open');
@@ -162,7 +170,7 @@ window.addEventListener('DOMContentLoaded',()=>FS.boot().then(()=>FS.render()).c
 A.enter=()=>FS.go('#/login');
 A.enroll=(pid)=>{
   if(!FS.state.site.applicationsOpen){FS.modal(`<h3>Applications closed</h3><p>New applications are not being accepted right now. Please check back soon or <a href="#/contact">contact us</a>.</p><div class="row" style="margin-top:14px"><button class="btn btn-o" onclick="FS.closeModal()">Close</button></div>`);return}
-  FS.modal(`<h3>Apply for the 360° Career Program</h3><div class="price" style="grid-template-columns:1fr;padding:18px;margin-bottom:14px"><div class="amt">${FS.priceHtml(1)}</div><p>One-time fee · all 5+ career tracks within 3 months · payable after your application is approved</p></div>${FS.applyForm(pid||'')}`,true)};
+  FS.modal(`<h3>Apply for the 360° Career Program</h3><div class="price" style="grid-template-columns:1fr;padding:18px;margin-bottom:14px"><div class="amt">${FS.priceHtml(1)}</div><p>One-time fee · all 5+ career tracks within 90 days · payable after your application is approved</p></div>${FS.applyForm(pid||'')}`,true)};
 A.pwForm=()=>FS.modal(`<h3>Change password</h3><form onsubmit="return A.pwSave(event)"><div class="fg"><label>Current password</label><input name="c" type="password" required autocomplete="current-password"></div><div class="fg"><label>New password (min 8 characters)</label><input name="n" type="password" minlength="8" required autocomplete="new-password"></div><div class="row"><button class="btn btn-p">Update password</button><button type="button" class="btn btn-o" onclick="FS.closeModal()">Cancel</button></div></form>`);
 A.pwSave=async e=>{e.preventDefault();try{await FS.api('POST','/api/password',{current:e.target.c.value,password:e.target.n.value});FS.closeModal();FS.toast('Password updated')}catch(x){FS.err(x)}return false};
 A.switchProg=pid=>{const r=FS.studentRec(FS.user().email);if(r){r.program=pid;FS.save();FS.toast('Now viewing '+FS.pname(pid));FS.render(true)}};
