@@ -228,6 +228,16 @@ const start = async () => {
     ok(seoOld.status === 301 && seoOld.headers.get('location') === '/programs/software-development', 'old program.html?id= links redirect to the clean URL');
     const nf404 = await fetch(base + '/programs/does-not-exist'), nfh = await nf404.text();
     ok(nf404.status === 404 && /noindex/.test(nfh), 'unknown URLs return 404 with noindex');
+    /* agent readiness */
+    ok(/Content-Signal: search=yes/.test(seoRbt), 'robots.txt declares a Content-Signal');
+    const llm = await fetch(base + '/llms.txt'), llmT = await llm.text();
+    ok(llm.status === 200 && llmT.startsWith('# Finsang') && llmT.includes('/programs/software-development') && llmT.includes('sitemap.xml'), 'llms.txt summarises the site and links the programs');
+    const mdr = await fetch(base + '/', { headers: { accept: 'text/markdown' } }), mdT = await mdr.text();
+    ok(/text\/markdown/.test(mdr.headers.get('content-type')) && mdT.startsWith('# ') && mdT.includes('## Career tracks') && mdT.includes('](http'), 'Accept: text/markdown returns a Markdown page');
+    const mdp = await fetch(base + '/programs/software-development', { headers: { accept: 'text/markdown' } });
+    ok(/text\/markdown/.test(mdp.headers.get('content-type')) && (await mdp.text()).includes('## Skills you will learn'), 'program pages are available as Markdown');
+    ok(/llms\.txt/.test((await fetch(base + '/')).headers.get('link') || ''), 'home page sends a Link header pointing at llms.txt');
+    ok(/<h1>[^<]+<\/h1>/.test(seoHm) && seoHm.includes('data-seo') && seoHm.includes('href="/privacy"') && seoHm.includes('href="/terms"') && seoHm.includes('href="/contact"') && seoHm.includes('"sameAs"') && seoHm.includes('"ItemList"'), 'home raw HTML has one h1, readable text, legal/contact links, sameAs and ItemList schema');
   } catch (e) { console.error(e); fails++; }
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   server.close(); process.exit(fails ? 1 : 0);

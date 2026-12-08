@@ -9,7 +9,9 @@ RewriteRule ^_app(/|$) - [F,L]
 # JSON API
 RewriteRule ^api(/.*)?$ api.php [L,QSA]
 # SEO: robots.txt, sitemap.xml and server-rendered program pages (/programs/<id>)
-RewriteRule ^(robots\.txt|sitemap\.xml)$ api.php [L]
+RewriteRule ^(robots\.txt|sitemap\.xml|llms\.txt)$ api.php [L]
+RewriteRule ^$ api.php [L]
+RewriteRule ^(programs|about|partners|contact|faq|founder|register|privacy|terms)/?$ api.php [L]
 RewriteRule ^programs/[\w-]+/?$ api.php [L]
 # old program.html?id=x links -> /programs/x (301)
 RewriteCond %{QUERY_STRING} (?:^|&)id=([\w-]+)(?:&|$)
@@ -28,6 +30,11 @@ Header always set Referrer-Policy "same-origin"
 Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
 </IfModule>
 
+<IfModule mod_headers.c>
+<FilesMatch "\.html$">
+Header always set Link "</llms.txt>; rel=\"describedby\"; type=\"text/plain\", </sitemap.xml>; rel=\"sitemap\"; type=\"application/xml\", </>; rel=\"alternate\"; type=\"text/markdown\""
+</FilesMatch>
+</IfModule>
 <IfModule mod_deflate.c>
 AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml application/xml
 </IfModule>

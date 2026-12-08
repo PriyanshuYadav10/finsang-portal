@@ -524,19 +524,31 @@ app.get('/favicon.ico', (req, res) => res.status(204).end());
 // Android app link verification (express.static skips dot-folders)
 app.get('/.well-known/assetlinks.json', (req, res) => res.type('application/json').sendFile(path.join(__dirname, '..', 'public', '.well-known', 'assetlinks.json')));
 app.get('/sw.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, '..', 'public', 'sw.js')); });
-/* ---- SEO: robots.txt, sitemap.xml and server-rendered program pages (/programs/<id>) ---- */
+/* ---- SEO / agent readiness: robots.txt, sitemap.xml, llms.txt, Markdown for agents (Accept: text/markdown), server-rendered pages ---- */
 const seo = require('./seo');
 const livePrograms = () => store.all('programs').filter((p) => p.published !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
-app.get('/robots.txt', (req, res) => res.type('text/plain').send(seo.robotsTxt(seo.origin(req))));
-app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(seo.sitemapXml(seo.origin(req), livePrograms())));
+const publicSite = () => { const s = store.get('settings', 'site') || {}; return { fee: s.fee, email: s.email, phone: s.phone, address: s.address }; };
+const sendText = (res, type, body) => res.set('Cache-Control', 'no-cache').type(type).send(body);
+app.get('/robots.txt', (req, res) => sendText(res, 'text/plain', seo.robotsTxt(seo.origin(req))));
+app.get('/sitemap.xml', (req, res) => sendText(res, 'application/xml', seo.sitemapXml(seo.origin(req), livePrograms())));
+app.get('/llms.txt', (req, res) => sendText(res, 'text/plain', seo.llmsTxt(seo.origin(req), livePrograms(), publicSite())));
 app.get('/program.html', (req, res, next) => (/^[\w-]+$/.test(String(req.query.id || '')) ? res.redirect(301, '/programs/' + req.query.id) : next()));
-app.get('/programs/:id', (req, res, next) => {
-  const p = /^[\w-]+$/.test(req.params.id) && store.get('programs', req.params.id);
-  if (!p || p.published === false) return next();
-  const o = seo.origin(req), m = seo.programMeta(o, p, store.get('settings', 'site') || {});
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'program.html'), 'utf8');
-  res.set('Cache-Control', 'no-cache').type('html').send(seo.inject(html, seo.headBlock(o, m), seo.bodyBlock(m)));
-});
+/* one handler for the public pages and /programs/<id>: HTML with a real head + readable body, or Markdown when an agent asks for it */
+const seoPage = (req, res, next, urlPath, file) => {
+  const o = seo.origin(req), site = publicSite(); let m;
+  if (urlPath.startsWith('/programs/')) {
+    const id = urlPath.slice(10), p = /^[\w-]+$/.test(id) && store.get('programs', id);
+    if (!p || p.published === false) return next();
+    m = seo.programMeta(o, p, site);
+  } else m = seo.pageMeta(o, urlPath, { site, progs: livePrograms() });
+  if (!m) return next();
+  res.set('Vary', 'Accept').set('Link', seo.LINK_HEADER);
+  if (/text\/markdown/.test(req.headers.accept || '')) return sendText(res, 'text/markdown; charset=utf-8', seo.markdown(o, m));
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
+  res.set('Cache-Control', 'no-cache').type('html').send(seo.inject(html, seo.headBlock(o, m), seo.bodyBlock(o, m)));
+};
+for (const [u, d] of Object.entries(seo.PAGES)) app.get(u === '/' ? ['/', '/index.html'] : [u, u + '.html'], (req, res, next) => seoPage(req, res, next, u, d.file));
+app.get('/programs/:id', (req, res, next) => seoPage(req, res, next, '/programs/' + req.params.id, 'program.html'));
 app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'], maxAge: 0, index: 'index.html', setHeaders: (res, f) => { if (/\/img\/[^/]+\.(png|svg|ico)$/.test(f)) res.setHeader('Cache-Control', 'public, max-age=604800'); } }));
 app.use((req, res) => { /* unknown URL: the app's "page not found" screen, marked noindex so it never enters search results */
   const o = seo.origin(req), m = { path: '/404', title: 'Page not found | ' + seo.SITE, desc: 'This page does not exist.', noindex: true };

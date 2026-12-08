@@ -24,10 +24,23 @@ const SITEMAP_PRIORITY = { '/': '1.0', '/programs': '0.9', '/register': '0.8' };
 
 const origin = (req) => process.env.SITE_URL || (req ? ((req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0] + '://' + req.headers.host) : DEFAULT_ORIGIN);
 
+const NAV = [['/', 'Home'], ['/programs', 'Programs'], ['/about', 'About us'], ['/partners', 'Partners'], ['/contact', 'Contact us'], ['/faq', 'FAQ'], ['/register', 'Apply now'], ['/privacy', 'Privacy policy'], ['/terms', 'Terms & conditions']];
+const ABOUT = 'The Finsang 360° Career Program is a 90-day, job-ready training program run by Finsang India Digital Solution Pvt. Ltd. with partners GrainZap IT Solutions, Growtech Ecommerce Service and SkyWorlds India Digital Solutions. It offers five career tracks, live projects, assessments, a certificate and placement assistance.';
+const PARTNER_SITES = ['https://grainzap.com', 'https://growtechecom.in'];
+
 const ldTag = (o) => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>';
 const crumbLd = (o, crumbs) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Home', '/']].concat(crumbs).map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], item: o + c[1] })) });
-const orgLd = (o) => ({ '@context': 'https://schema.org', '@type': ['EducationalOrganization', 'Organization'], '@id': o + '/#org', name: SITE, alternateName: 'Finsang', url: o + '/', logo: o + '/img/logo.png', image: o + OG_IMAGE, description: PAGES['/'].desc, areaServed: 'IN', sameAs: ['https://grainzap.com', 'https://growtechecom.in'] });
+const tel = (s) => String(s || '').replace(/[^\d+]/g, '');
+const orgLd = (o, site) => {
+  const x = { '@context': 'https://schema.org', '@type': ['EducationalOrganization', 'Organization'], '@id': o + '/#org', name: SITE, alternateName: 'Finsang', legalName: 'Finsang India Digital Solution Pvt. Ltd.', url: o + '/', logo: o + '/img/logo.png', image: o + OG_IMAGE, description: PAGES['/'].desc, areaServed: 'IN', sameAs: PARTNER_SITES.concat((site && site.sameAs) || []) };
+  if (site && site.email) x.email = site.email;
+  if (site && site.phone) x.telephone = site.phone;
+  if (site && site.address) x.address = { '@type': 'PostalAddress', streetAddress: site.address, addressCountry: 'IN' };
+  if (site && (site.email || site.phone)) x.contactPoint = [{ '@type': 'ContactPoint', contactType: 'admissions', areaServed: 'IN', availableLanguage: ['en', 'hi'], email: site.email || undefined, telephone: site.phone || undefined }];
+  return x;
+};
 const siteLd = (o) => ({ '@context': 'https://schema.org', '@type': 'WebSite', '@id': o + '/#site', url: o + '/', name: SITE, inLanguage: 'en-IN', publisher: { '@id': o + '/#org' } });
+const listLd = (o, progs) => ({ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Career tracks', itemListElement: progs.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: o + '/programs/' + p.id, name: p.name })) });
 
 /* the <head> block for one page */
 function headBlock(o, m) {
@@ -38,6 +51,8 @@ function headBlock(o, m) {
 <meta name="description" content="${esc(m.desc)}">
 ${robots}
 ${m.noindex ? '' : `<link rel="canonical" href="${esc(url)}">
+<link rel="alternate" type="text/markdown" href="${esc(url)}" title="Markdown version">
+<link rel="alternate" type="text/plain" href="${esc(o + '/llms.txt')}" title="llms.txt">
 <meta property="og:type" content="${m.ogType || 'website'}">
 <meta property="og:site_name" content="${esc(SITE)}">
 <meta property="og:locale" content="en_IN">
@@ -53,25 +68,37 @@ ${(m.ld || []).map(ldTag).join('\n')}`}
 <!--/seo-->`;
 }
 
-/* the crawler-only body: shown when JavaScript is off (search engines, previews, text browsers) */
-function bodyBlock(m) {
+/* ---- page content model: sections = [{h, p, list:[{t,u,d}], contact:{email,phone,address}}] — rendered as HTML (for crawlers) and Markdown (for agents) ---- */
+const secHtml = (s) => (s.h ? `<h2>${esc(s.h)}</h2>` : '') + (s.p ? `<p>${esc(s.p)}</p>` : '') +
+  (s.list ? '<ul>' + s.list.map((i) => `<li>${i.u ? `<a href="${esc(i.u)}">${esc(i.t)}</a>` : esc(i.t)}${i.d ? ': ' + esc(i.d) : ''}</li>`).join('') + '</ul>' : '') +
+  (s.contact ? '<p>' + [s.contact.email && `Email: <a href="mailto:${esc(s.contact.email)}">${esc(s.contact.email)}</a>`, s.contact.phone && `Phone: <a href="tel:${esc(tel(s.contact.phone))}">${esc(s.contact.phone)}</a>`, s.contact.address && `Address: ${esc(s.contact.address)}`].filter(Boolean).join('<br>') + '</p>' : '');
+const secMd = (o, s) => (s.h ? `## ${s.h}\n\n` : '') + (s.p ? s.p + '\n\n' : '') +
+  (s.list ? s.list.map((i) => `- ${i.u ? `[${i.t}](${i.u.startsWith('http') ? i.u : o + i.u})` : i.t}${i.d ? ': ' + i.d : ''}`).join('\n') + '\n\n' : '') +
+  (s.contact ? [s.contact.email && `- Email: ${s.contact.email}`, s.contact.phone && `- Phone: ${s.contact.phone}`, s.contact.address && `- Address: ${s.contact.address}`].filter(Boolean).join('\n') + '\n\n' : '');
+
+/* crawler-readable body, placed inside #app (the app replaces it when it renders); visually hidden, not display:none */
+function bodyBlock(o, m) {
   if (m.noindex) return '';
-  const links = [['/', 'Home'], ['/programs', 'Programs'], ['/about', 'About'], ['/partners', 'Partners'], ['/contact', 'Contact'], ['/faq', 'FAQ'], ['/register', 'Apply now']];
-  return `<noscript data-seo><main><h1>${esc(m.h1)}</h1><p>${esc(m.p)}</p>${m.extra || ''}<nav aria-label="Main">${links.map((l) => `<a href="${l[0]}">${l[1]}</a>`).join(' · ')}</nav></main></noscript>`;
+  const hide = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
+  return `<main data-seo style="${hide}"><h1>${esc(m.h1)}</h1><p>${esc(m.p)}</p>${(m.sections || []).map(secHtml).join('')}<nav aria-label="Main">${NAV.map((l) => `<a href="${l[0]}">${esc(l[1])}</a>`).join(' · ')}</nav></main>`;
+}
+function markdown(o, m) {
+  return `# ${m.h1}\n\n${m.p}\n\nSource: ${o}${m.path}\n\n${(m.sections || []).map((s) => secMd(o, s)).join('')}## Key pages\n\n${NAV.map((l) => `- [${l[1]}](${o}${l[0]})`).join('\n')}\n`;
 }
 
 /* write the block into an HTML document (idempotent) */
 function inject(html, head, body) {
-  html = html.replace(/<!--seo-->[\s\S]*?<!--\/seo-->\s*/g, '').replace(/<noscript data-seo>[\s\S]*?<\/noscript>\s*/g, '')
+  html = html.replace(/<!--seo-->[\s\S]*?<!--\/seo-->\s*/g, '').replace(/<main data-seo[\s\S]*?<\/main>/g, '').replace(/<noscript data-seo>[\s\S]*?<\/noscript>\s*/g, '')
     .replace(/<title>[\s\S]*?<\/title>\s*/, '').replace(/<meta name="description"[^>]*>\s*/, '');
   html = html.replace(/(<meta name="viewport"[^>]*>)/, '$1\n' + head);
-  if (body) html = html.replace(/<body([^>]*)>/, '<body$1>\n' + body);
+  if (body) html = html.replace('<div id="app">', () => '<div id="app">' + body);
   return html;
 }
 
-const listLd = (o, progs) => ({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: progs.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: o + '/programs/' + p.id, name: p.name })) });
+const trackList = (progs, withDesc) => progs.map((p) => ({ t: p.name, u: '/programs/' + p.id, d: withDesc ? clip(p.short || p.overview || '', 160) : '' }));
+const contactSec = (site) => (site && (site.email || site.phone || site.address) ? { h: 'Contact', contact: site } : null);
 
-/* meta for a program page; `site` = settings doc (fee), `p` = program doc */
+/* meta for a program page */
 function programMeta(o, p, site) {
   const days = Math.round((+p.months || 3) * 30), short = clip(p.short || p.overview || '', 140);
   const url = o + '/programs/' + p.id;
@@ -82,29 +109,43 @@ function programMeta(o, p, site) {
     hasCourseInstance: { '@type': 'CourseInstance', courseMode: /online/i.test(p.mode || '') ? 'online' : 'blended', courseWorkload: 'P' + days + 'D', duration: 'P' + days + 'D' }
   };
   if (site && +site.fee > 0) course.offers = { '@type': 'Offer', category: 'Paid', price: String(+site.fee), priceCurrency: 'INR', availability: 'https://schema.org/InStock', url };
-  const li = (a) => (a && a.length ? '<ul>' + a.slice(0, 12).map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>' : '');
+  const li = (a) => (a || []).slice(0, 12).map((x) => ({ t: String(x) }));
   return {
     path: '/programs/' + p.id, title: clip(p.name + ' Course: ' + days + ' Days | Finsang 360° Program', 70),
     desc: clip(p.name + ' program: ' + short + ' ' + days + ' days, live projects, certificate and placement assistance.', 158), ogType: 'website',
-    ld: [crumbLd(o, [['Programs', '/programs'], [p.name, '/programs/' + p.id]]), course],
-    h1: p.name + ' Program', p: short,
-    extra: (p.skills && p.skills.length ? '<h2>Skills you will learn</h2>' + li(p.skills) : '') + (p.careers && p.careers.length ? '<h2>Career roles</h2>' + li(p.careers) : '')
+    ld: [crumbLd(o, [['Programs', '/programs'], [p.name, '/programs/' + p.id]]), course], h1: p.name + ' Program', p: clip((p.short || '') + ' ' + (p.overview || ''), 600),
+    sections: [p.skills && p.skills.length && { h: 'Skills you will learn', list: li(p.skills) }, p.careers && p.careers.length && { h: 'Career roles', list: li(p.careers) },
+      { h: 'Program details', p: `${days} days, ${p.mode || 'hybrid'} mode, live project, assessments, certificate on completion and placement assistance.${site && +site.fee > 0 ? ' One-time fee: INR ' + (+site.fee) + ' for all career tracks.' : ''}` }, contactSec(site)].filter(Boolean)
   };
 }
 
-/* a complete HTML page for a static page definition */
-function pageMeta(o, path) {
+/* meta for a static page; ctx = { site, progs } from the database (or the seed when building static files) */
+function pageMeta(o, path, ctx) {
   const d = PAGES[path]; if (!d) return null;
+  ctx = ctx || {}; const progs = ctx.progs || [], site = ctx.site || null;
   const ld = [];
-  (d.ld || []).forEach((k) => { if (k === 'org') ld.push(orgLd(o)); if (k === 'site') ld.push(siteLd(o)); });
+  (d.ld || []).forEach((k) => { if (k === 'org') ld.push(orgLd(o, site)); if (k === 'site') ld.push(siteLd(o)); });
+  if (path === '/') { ld.push(listLd(o, progs)); }
+  if (path === '/programs') ld.push(listLd(o, progs));
   if (d.crumbs) ld.unshift(crumbLd(o, d.crumbs));
-  return Object.assign({ path }, d, { ld });
+  const sections = [];
+  if (path === '/') sections.push({ h: 'About the program', p: ABOUT }, { h: 'Career tracks', list: trackList(progs, true) }, { h: 'Why join', list: [{ t: '90 days of guided learning across five career tracks' }, { t: 'Live projects with industry partners' }, { t: 'Assessments and a certificate on completion' }, { t: 'Placement assistance and startup support (assistance, not a guarantee of employment)' }] });
+  else if (path === '/programs') sections.push({ h: 'All career tracks', list: trackList(progs, true) });
+  else if (path === '/about') sections.push({ h: 'Who runs the program', p: ABOUT });
+  else if (path === '/partners') sections.push({ h: 'Program partners', list: [{ t: 'Finsang India Digital Solution Pvt. Ltd.', d: 'program organizer: curriculum, admissions, certification, placement coordination' }, { t: 'GrainZap IT Solutions Pvt. Ltd.', u: 'https://grainzap.com', d: 'technology and project partner' }, { t: 'Growtech Ecommerce Service', u: 'https://growtechecom.in', d: 'e-commerce partner' }, { t: 'SkyWorlds India Digital Solutions Pvt. Ltd.', d: 'financial services partner' }] });
+  const cs = contactSec(site); if (cs && (path === '/' || path === '/contact' || path === '/about')) sections.push(cs);
+  return Object.assign({ path }, d, { ld, sections });
 }
 
+const urlsOf = (progs) => Object.keys(PAGES).map((p) => [p, SITEMAP_PRIORITY[p] || '0.6']).concat(progs.map((p) => ['/programs/' + p.id, '0.8']));
 function sitemapXml(o, progs) {
-  const urls = Object.keys(PAGES).map((p) => [p, SITEMAP_PRIORITY[p] || '0.6']).concat(progs.map((p) => ['/programs/' + p.id, '0.8']));
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map((u) => `  <url><loc>${esc(o + (u[0] === '/' ? '/' : u[0]))}</loc><changefreq>weekly</changefreq><priority>${u[1]}</priority></url>`).join('\n') + '\n</urlset>\n';
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urlsOf(progs).map((u) => `  <url><loc>${esc(o + (u[0] === '/' ? '/' : u[0]))}</loc><changefreq>weekly</changefreq><priority>${u[1]}</priority></url>`).join('\n') + '\n</urlset>\n';
 }
-const robotsTxt = (o) => `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${o}/sitemap.xml\n`;
+const robotsTxt = (o) => `# Finsang 360° Career Program: public pages may be read, quoted and used for search and AI answers, not for model training.\nUser-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\nDisallow: /api/\n\nSitemap: ${o}/sitemap.xml\n`;
+const LINK_HEADER = '</llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"; type="application/xml", </>; rel="alternate"; type="text/markdown"';
 
-module.exports = { SITE, DEFAULT_ORIGIN, OG_IMAGE, PAGES, esc, clip, origin, headBlock, bodyBlock, inject, programMeta, pageMeta, sitemapXml, robotsTxt, listLd, crumbLd };
+function llmsTxt(o, progs, site) {
+  return `# ${SITE}\n\n> ${PAGES['/'].desc}\n\nRun by Finsang India Digital Solution Pvt. Ltd. with GrainZap IT Solutions, Growtech Ecommerce Service and SkyWorlds India Digital Solutions. Placement assistance is not a guarantee of employment.\n\n## Career tracks\n\n${progs.map((p) => `- [${p.name}](${o}/programs/${p.id}): ${clip(p.short || p.overview || '', 140)}`).join('\n')}\n\n## Key pages\n\n${NAV.map((l) => `- [${l[1]}](${o}${l[0]})`).join('\n')}\n\n## Contact\n\n${site && site.email ? '- Email: ' + site.email + '\n' : ''}${site && site.phone ? '- Phone: ' + site.phone + '\n' : ''}- Contact page: ${o}/contact\n\n## Machine-readable\n\n- Sitemap: ${o}/sitemap.xml\n- Markdown: request any page with the header "Accept: text/markdown"\n`;
+}
+
+module.exports = { ABOUT, SITEMAP_PRIORITY, SITE, DEFAULT_ORIGIN, OG_IMAGE, PAGES, NAV, esc, clip, origin, headBlock, bodyBlock, markdown, inject, programMeta, pageMeta, sitemapXml, robotsTxt, llmsTxt, LINK_HEADER, urlsOf };

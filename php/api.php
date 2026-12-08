@@ -69,11 +69,13 @@ function build_state(?array $user): array {
   $S['watched'] = (object)array_map(fn($m) => (object)$m, $S['watched']);
   return $S;
 }
-/* ---------------- SEO ---------------- */
+/* ---------------- SEO / agent readiness ---------------- */
 require_once __DIR__ . '/_app/lib/seo.php';
 route('GET', '/robots.txt', fn() => seo_robots());
 route('GET', '/sitemap.xml', fn() => seo_sitemap());
-route('GET', '/programs/([\w-]+)', fn($id) => seo_program_page($id));
+route('GET', '/llms.txt', fn() => seo_llms());
+route('GET', '/programs/([\w-]+)', fn($id) => seo_page('/programs/' . $id, $id));
+foreach (array_keys(seo_cfg()['pages']) as $seoPath) route('GET', preg_quote($seoPath, '#'), fn() => seo_page($seoPath));
 
 route('GET', '/bootstrap', function () use ($user) { out(['me' => clean_user($user), 'state' => build_state($user)]); });
 

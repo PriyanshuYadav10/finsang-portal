@@ -1,0 +1,179 @@
+{
+ "pages": {
+  "/": {
+   "file": "index.html",
+   "title": "Finsang 360° Career Program: 90-Day Job-Ready Training, Certification & Placement Support",
+   "desc": "Join the Finsang 360° Career Program: a 90-day, job-ready training with five career tracks, live projects, certification, placement assistance and startup support. Apply online.",
+   "h1": "Finsang 360° Career Program: job-ready training in 90 days",
+   "p": "Five career tracks in software development, digital marketing, UI/UX design, banking & finance and e-commerce, with live projects, certification and placement assistance, run by Finsang India with GrainZap IT Solutions, Growtech Ecommerce Service and SkyWorlds India.",
+   "ld": [
+    "org",
+    "site"
+   ]
+  },
+  "/programs": {
+   "file": "programs.html",
+   "title": "Career Programs: Software, Marketing, UI/UX, Finance & E-commerce | Finsang",
+   "desc": "Compare all Finsang 360° career tracks: software development, digital marketing, UI/UX designing, banking & finance and e-commerce. 90 days, live projects, certificate and placement assistance.",
+   "h1": "Career programs",
+   "p": "Pick the track that fits your career goal. Every track includes mentor-led learning, live projects, assessments, a certificate and placement assistance.",
+   "crumbs": [
+    [
+     "Programs",
+     "/programs"
+    ]
+   ],
+   "ld": [
+    "list"
+   ]
+  },
+  "/about": {
+   "file": "about.html",
+   "title": "About Finsang 360° Career Program: Our Mission, Method & Partners",
+   "desc": "Learn how the Finsang 360° Career Program prepares students and graduates for jobs: practical learning, industry partners, mentors, certification and placement assistance.",
+   "h1": "About the Finsang 360° Career Program",
+   "p": "Finsang India Digital Solution Pvt. Ltd. designs the curriculum, runs admissions and certification and coordinates placement, together with industry partners.",
+   "crumbs": [
+    [
+     "About",
+     "/about"
+    ]
+   ]
+  },
+  "/partners": {
+   "file": "partners.html",
+   "title": "Our Partners: Finsang, GrainZap, Growtech & SkyWorlds",
+   "desc": "Meet the organisations behind the program: Finsang India, GrainZap IT Solutions, Growtech Ecommerce Service and SkyWorlds India Digital Solutions: live projects, mentors and hiring conversations.",
+   "h1": "Our partners",
+   "p": "Finsang India, GrainZap IT Solutions, Growtech Ecommerce Service and SkyWorlds India Digital Solutions contribute projects, mentors and career guidance.",
+   "crumbs": [
+    [
+     "Partners",
+     "/partners"
+    ]
+   ]
+  },
+  "/contact": {
+   "file": "contact.html",
+   "title": "Contact Finsang 360° Career Program: Admissions & Counselling",
+   "desc": "Talk to the Finsang admissions team: ask about fees, tracks, eligibility or request a free counselling call back.",
+   "h1": "Contact us",
+   "p": "Reach the admissions team for fees, tracks, eligibility and free counselling.",
+   "crumbs": [
+    [
+     "Contact",
+     "/contact"
+    ]
+   ]
+  },
+  "/faq": {
+   "file": "faq.html",
+   "title": "FAQs: Fees, Certificate, Placement & Eligibility | Finsang 360°",
+   "desc": "Answers to common questions about the Finsang 360° Career Program: fees, duration, certification, placement assistance, eligibility and how to apply.",
+   "h1": "Frequently asked questions",
+   "p": "Quick answers about the program, fees, certification and support.",
+   "crumbs": [
+    [
+     "FAQ",
+     "/faq"
+    ]
+   ]
+  },
+  "/founder": {
+   "file": "founder.html",
+   "title": "Founder Sprint: Startup Support for Student Founders | Finsang",
+   "desc": "The Finsang Founder Sprint helps student entrepreneurs validate an idea, build a first version and pitch it, with mentor and partner support.",
+   "h1": "Founder Sprint",
+   "p": "Startup support for students who want to build their own venture.",
+   "crumbs": [
+    [
+     "Founder Sprint",
+     "/founder"
+    ]
+   ]
+  },
+  "/register": {
+   "file": "register.html",
+   "title": "Apply Now: Finsang 360° Career Program Admission",
+   "desc": "Apply online for the Finsang 360° Career Program. Choose your track, submit your details and track your application.",
+   "h1": "Apply for the Finsang 360° Career Program",
+   "p": "Choose your track and submit your application online.",
+   "crumbs": [
+    [
+     "Apply",
+     "/register"
+    ]
+   ]
+  },
+  "/privacy": {
+   "file": "privacy.html",
+   "title": "Privacy Policy | Finsang 360° Career Program",
+   "desc": "How Finsang 360° Career Program collects, uses and protects your personal information.",
+   "h1": "Privacy policy",
+   "p": "How we collect, use and protect your information.",
+   "crumbs": [
+    [
+     "Privacy",
+     "/privacy"
+    ]
+   ]
+  },
+  "/terms": {
+   "file": "terms.html",
+   "title": "Terms & Conditions | Finsang 360° Career Program",
+   "desc": "Terms and conditions for using the Finsang 360° Career Program website and enrolling in the program.",
+   "h1": "Terms & conditions",
+   "p": "The terms that apply to the program and this website.",
+   "crumbs": [
+    [
+     "Terms",
+     "/terms"
+    ]
+   ]
+  }
+ },
+ "nav": [
+  [
+   "/",
+   "Home"
+  ],
+  [
+   "/programs",
+   "Programs"
+  ],
+  [
+   "/about",
+   "About us"
+  ],
+  [
+   "/partners",
+   "Partners"
+  ],
+  [
+   "/contact",
+   "Contact us"
+  ],
+  [
+   "/faq",
+   "FAQ"
+  ],
+  [
+   "/register",
+   "Apply now"
+  ],
+  [
+   "/privacy",
+   "Privacy policy"
+  ],
+  [
+   "/terms",
+   "Terms & conditions"
+  ]
+ ],
+ "about": "The Finsang 360° Career Program is a 90-day, job-ready training program run by Finsang India Digital Solution Pvt. Ltd. with partners GrainZap IT Solutions, Growtech Ecommerce Service and SkyWorlds India Digital Solutions. It offers five career tracks, live projects, assessments, a certificate and placement assistance.",
+ "priority": {
+  "/": "1.0",
+  "/programs": "0.9",
+  "/register": "0.8"
+ }
+}
