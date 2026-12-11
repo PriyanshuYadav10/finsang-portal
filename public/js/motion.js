@@ -1,5 +1,5 @@
 /* Motion layer for the public website: scroll-linked parallax, masked heading reveals, magnetic buttons,
-   3D card tilt, scroll-speed marquees, a cursor ring and a header that tucks away while scrolling down.
+   3D card tilt, scroll-speed marquees, a cursor ring and .
    Purely visual: it never changes content, routes or behaviour, skips the signed-in portal, and switches itself off
    for visitors who ask their device for reduced motion. */
 (function () {
@@ -49,7 +49,7 @@
     par = []; sc = [];
     var add = function (sel, speed, abs) { document.querySelectorAll(sel).forEach(function (el) { par.push({ el: el, s: speed, abs: !!abs, y: 0 }); }); };
     add('.hx2 .mesh i:nth-child(1)', 0.28, 1); add('.hx2 .mesh i:nth-child(2)', 0.42, 1); add('.hx2 .mesh i:nth-child(3)', -0.16, 1);
-    add('.hx2-l', 0.07, 1); add('.hx2 .o6', 0.13, 1);
+    
     add('.grid-bg', 0.1); add('.cta-band .o1', 0.14); add('.cta-band .o2', -0.1);
     document.querySelectorAll('.cta-band,.price,.qcard,.stats2,.sh-card').forEach(function (el) { sc.push({ el: el, v: 1 }); });
     mqs = Array.prototype.slice.call(document.querySelectorAll('.mq .mt'));
@@ -59,12 +59,6 @@
   /* ---------- 3. one scroll loop drives everything ---------- */
   function frame() {
     queued = false; sy = window.scrollY; vel += (sy - lastY - vel) * 0.25; lastY = sy;
-    var nav = document.querySelector('header.nav');
-    if (nav) {
-      var open = nav.querySelector('.nav-links.open');
-      var hide = !open && sy > 520 && vel > 2.5; var show = vel < -2.5 || sy < 520 || !!open;
-      if (hide) nav.classList.add('m-hide'); else if (show) nav.classList.remove('m-hide');
-    }
     par.forEach(function (p) {
       var el = p.el; if (!el.isConnected) return;
       var y;
