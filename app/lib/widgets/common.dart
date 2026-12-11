@@ -396,7 +396,7 @@ class Empty extends StatelessWidget {
         padding: const EdgeInsets.all(28),
         child: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 40, color: C.line),
+          FloatY(child: Icon(icon, size: 40, color: C.line)),
           const Gap(10),
           Text(text,
               textAlign: TextAlign.center,
@@ -416,10 +416,26 @@ class StatTile extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (icon != null) Icon(icon, size: 20, color: C.goldDark),
           if (icon != null) const Gap(6),
-          Text(value, style: Theme.of(context).textTheme.headlineSmall),
+          _CountText(value, style: Theme.of(context).textTheme.headlineSmall),
           Text(label, style: const TextStyle(color: C.muted, fontSize: 12.5)),
         ]),
       );
+}
+
+/// Text like '12', '45%' or '290+' whose leading number counts up from 0.
+class _CountText extends StatelessWidget {
+  const _CountText(this.text, {this.style});
+  final String text;
+  final TextStyle? style;
+  @override
+  Widget build(BuildContext context) {
+    final m = RegExp(r'^(\d{1,7})(\D.*)?$').firstMatch(text);
+    if (m == null) return Text(text, style: style);
+    final rest = m.group(2) ?? '';
+    return CountUp(
+        value: int.parse(m.group(1)!),
+        builder: (v) => Text('$v$rest', style: style));
+  }
 }
 
 class Logo extends StatelessWidget {
@@ -441,7 +457,14 @@ class NavRow extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? trailing;
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+        builder: (c, v, ch) => Opacity(
+            opacity: v,
+            child: Transform.translate(offset: Offset((1 - v) * 22, 0), child: ch)),
+        child: InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 13),
@@ -461,7 +484,7 @@ class NavRow extends StatelessWidget {
             trailing ?? const Icon(Icons.chevron_right, color: C.muted),
           ]),
         ),
-      );
+      ));
 }
 
 Future<T?> pushPage<T>(BuildContext c, Widget page) =>
@@ -470,16 +493,28 @@ Future<T?> pushPage<T>(BuildContext c, Widget page) =>
 /// Wraps a screen body in the standard padding and scroll behaviour with pull-to-refresh.
 class Body extends StatelessWidget {
   const Body(
-      {super.key, required this.children, this.onRefresh, this.pad = 16});
+      {super.key,
+      required this.children,
+      this.onRefresh,
+      this.pad = 16,
+      this.stagger = true});
   final List<Widget> children;
   final Future<void> Function()? onRefresh;
   final double pad;
+
+  /// Each child rises in one after another (set false when the screen already animates its own children).
+  final bool stagger;
   @override
   Widget build(BuildContext context) {
     final list = ListView(
       padding: EdgeInsets.fromLTRB(pad, pad, pad, 28),
       physics: const AlwaysScrollableScrollPhysics(),
-      children: children,
+      children: stagger
+          ? [
+              for (var i = 0; i < children.length; i++)
+                FadeIn(key: children[i].key, index: i, child: children[i])
+            ]
+          : children,
     );
     return onRefresh == null
         ? list

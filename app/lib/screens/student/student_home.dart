@@ -37,7 +37,7 @@ class StudentHome extends StatelessWidget {
     final cert = st.certOf();
     final anns = st.col('announcements').where((a) => a['prog'] == 'all' || a['prog'] == pid).toList().reversed.take(3).toList();
 
-    return Body(onRefresh: st.bootstrap, children: [
+    return Body(onRefresh: st.bootstrap, stagger: false, children: [
       if (!profile.complete)
         FCard(
           dark: true,

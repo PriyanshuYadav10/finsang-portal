@@ -88,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
         : <String, dynamic>{};
     final off = st.mrp > st.fee ? ((1 - st.fee / st.mrp) * 100).round() : 0;
 
-    return Body(onRefresh: st.bootstrap, pad: 0, children: [
+    return Body(onRefresh: st.bootstrap, pad: 0, stagger: false, children: [
       if (ann['enabled'] != false)
         Container(
           color: const Color(0xFFFBF1D9),
