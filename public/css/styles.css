@@ -1490,3 +1490,27 @@ s.mrp{color:#8f8d85;font-weight:500;text-decoration:line-through;text-decoration
 .pwf{position:relative;display:block}.pwf input{padding-right:44px!important;width:100%}
 .pwe{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;background:none;color:#6f6d66;cursor:pointer;display:grid;place-items:center;border-radius:8px}
 .pwe:hover{color:#9a7a2e;background:rgba(212,179,106,.15)}
+
+/* ===== Motion layer (js/motion.js) — visual only ===== */
+@keyframes mIn{from{opacity:0}}
+body{animation:mIn .4s ease both}
+html.m-out body{opacity:0;transition:opacity .22s ease}
+.m-split .mw{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .05em .16em;margin:0 -.05em -.16em}
+.m-split .mw>span{display:inline-block;transform:translateY(115%) rotate(5deg);transform-origin:left bottom;transition:transform .9s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--w,0)*55ms)}
+.m-split.m-in .mw>span{transform:none}
+header.nav{transition:translate .4s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+header.nav.m-hide{translate:0 -110%}
+.hx2 .o6-m{translate:calc(var(--px,0)*-8px) calc(var(--py,0)*-8px);transition:translate .3s ease-out}
+.hx2 .o6n{translate:calc(var(--px,0)*14px) calc(var(--py,0)*12px);transition:transform .25s,translate .3s ease-out}
+.hx2 .o6-c{translate:calc(var(--px,0)*-18px) calc(var(--py,0)*-14px);transition:translate .3s ease-out}
+.m-tilt{will-change:transform}
+.hx-ctas .btn,.cta-band .btn,.price .btn,.fq-btns .btn{transition:translate .25s cubic-bezier(.2,.8,.2,1),background .2s,color .2s,border-color .2s,box-shadow .2s,transform .2s}
+.cta-band,.price,.qcard,.stats2{will-change:scale}
+.m-cur{display:none;position:fixed;left:0;top:0;width:34px;height:34px;border:1.5px solid rgba(212,179,106,.9);border-radius:50%;pointer-events:none;z-index:2147483000;opacity:0;transition:width .25s,height .25s,background .25s,opacity .25s,border-color .25s;mix-blend-mode:normal}
+.m-on .m-cur{display:block}
+.m-cur.on{opacity:1}
+.m-cur.hov{width:62px;height:62px;background:rgba(212,179,106,.2);border-color:rgba(212,179,106,.55)}
+.m-cur.dn{width:22px;height:22px;background:rgba(212,179,106,.45)}
+.m-cur.txt{opacity:0}
+@media(hover:none),(pointer:coarse){.m-cur{display:none!important}}
+@media(prefers-reduced-motion:reduce){body{animation:none}.m-cur{display:none!important}.m-split .mw>span{transform:none!important;transition:none!important}header.nav{transition:none}}
