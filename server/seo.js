@@ -1,7 +1,7 @@
 /* SEO helpers shared by the Node server and scripts/seo-build.js.
    (php/_app/lib/seo.php is the PHP twin used on Hostinger — keep the two in step.) */
 const SITE = 'Finsang 360° Career Program';
-const DEFAULT_ORIGIN = 'https://360skills.finsang.in';
+const DEFAULT_ORIGIN = 'https://360careerprogram.com';
 const OG_IMAGE = '/img/og.png';
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

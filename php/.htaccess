@@ -4,6 +4,14 @@ AddType application/manifest+json .webmanifest
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# Domain move: the old address 360skills.finsang.in -> https://360careerprogram.com (301, path and query kept).
+# /api/ is left alone so already-installed copies of the mobile app (which still call the old address) keep working.
+RewriteCond %{HTTP_HOST} ^(www\.)?360skills\.finsang\.in$ [NC]
+RewriteCond %{REQUEST_URI} !^/api/ [NC]
+RewriteRule ^(.*)$ https://360careerprogram.com/$1 [R=301,L]
+# www.360careerprogram.com -> 360careerprogram.com
+RewriteCond %{HTTP_HOST} ^www\.360careerprogram\.com$ [NC]
+RewriteRule ^(.*)$ https://360careerprogram.com/$1 [R=301,L]
 # private folder (config, uploads, seed data)
 RewriteRule ^_app(/|$) - [F,L]
 # JSON API
